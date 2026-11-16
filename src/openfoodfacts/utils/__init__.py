@@ -215,7 +215,12 @@ def _sanitize_file_path(file_path: Path, suffix: str = "") -> Path:
     return file_path.with_name(file_path.name.replace(".", "_") + suffix)
 
 
-def download_file(url: str, output_path: Path, tmp_dir: Path | None = None):
+def download_file(
+    url: str,
+    output_path: Path,
+    tmp_dir: Path | None = None,
+    timeout: float = 10.0,
+):
     """Download a dataset file and store it in `output_path`.
 
     The file metadata (`etag`, `url`, `created_at`) are stored in a JSON
@@ -225,11 +230,15 @@ def download_file(url: str, output_path: Path, tmp_dir: Path | None = None):
     :param tmp_dir: parent directory for the temporary download directory, created
         if missing. The temporary download directory is removed afterwards; its
         parent is retained. Defaults to the system temporary directory.
+    :param timeout: the request timeout in seconds, defaults to 10s. It
+        applies to the connection and to the delay between received chunks,
+        so a stalled download aborts instead of hanging forever, while a
+        slow-but-progressing download of a large file is not cut off.
     """
     if tmp_dir is not None:
         tmp_dir.mkdir(parents=True, exist_ok=True)
 
-    with http_session.get(url, stream=True) as r:
+    with http_session.get(url, stream=True, timeout=timeout) as r:
         r.raise_for_status()
         etag = r.headers.get("ETag", "").strip("'\"")
 
