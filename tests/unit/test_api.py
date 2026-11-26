@@ -105,6 +105,19 @@ class TestProducts:
             )
             assert res["products"] == ["banania", "banania big"]
 
+    def test_text_search_invalid_json(self):
+        api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
+        with requests_mock.mock() as mock:
+            mock.get(
+                "https://world.openfoodfacts.org/cgi/search.pl?"
+                + "search_terms=kinder+bueno&json=1&page="
+                + "1&page_size=20",
+                text="<html><body>Bad Gateway</body></html>",
+                status_code=200,
+            )
+            with pytest.raises(RuntimeError, match="invalid JSON response"):
+                api.product.text_search("kinder bueno")
+
     def test_parse_ingredients(self):
         api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
         ingredients_data = [
