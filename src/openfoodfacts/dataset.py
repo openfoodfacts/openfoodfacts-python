@@ -133,7 +133,7 @@ class ProductDataset:
             )
 
     def __iter__(self):
-        if self.dataset_type is DatasetType.jsonl:
+        if self.dataset_type == DatasetType.jsonl:
             return jsonl_iter(self.dataset_path)
         else:
             return self._csv_iterator()
