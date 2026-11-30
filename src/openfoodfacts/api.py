@@ -636,7 +636,19 @@ class ProductResource:
             params=params,
         )
         resp.raise_for_status()
-        return typing.cast(JSONType, resp.json())
+        try:
+            return typing.cast(JSONType, resp.json())
+        except ValueError as e:
+            # ValueError covers both JSON decoders requests may use:
+            # stdlib json.JSONDecodeError and, when simplejson is
+            # installed, simplejson.JSONDecodeError (same point as
+            # get_product — requests' own JSONDecodeError subclasses
+            # the decoder in use, so catching one decoder's error
+            # leaks the other).
+            raise RuntimeError(
+                f"Unable to search products: invalid JSON response: "
+                f"{resp.status_code}, {resp.text[:200]}"
+            ) from e
 
     def update(self, body: Dict[str, Any]):
         """Create a new product or update an existing one."""
