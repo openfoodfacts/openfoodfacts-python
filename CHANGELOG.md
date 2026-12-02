@@ -1,5 +1,21 @@
 # Changelog
 
+## [5.4.2](https://github.com/openfoodfacts/openfoodfacts-python/compare/v5.4.1...v5.4.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **dataset:** accept dotted local dataset filenames ([#523](https://github.com/openfoodfacts/openfoodfacts-python/issues/523)) ([689c90f](https://github.com/openfoodfacts/openfoodfacts-python/commit/689c90f54b5c972bf214d10ec754baeff4917ad8))
+* **dataset:** decode CSV products as UTF-8 ([#527](https://github.com/openfoodfacts/openfoodfacts-python/issues/527)) ([29f9628](https://github.com/openfoodfacts/openfoodfacts-python/commit/29f962840f9a8cd3b4738cf83c0b71b356731d1f))
+
+
+### Technical
+
+* add quick start steps to CONTRIBUTING.md ([#566](https://github.com/openfoodfacts/openfoodfacts-python/issues/566)) ([38c1eee](https://github.com/openfoodfacts/openfoodfacts-python/commit/38c1eeeb3d3bffe800901987cf5abeddd4516f6c))
+* **deps-dev:** bump the all-dependencies group across 1 directory with 6 updates ([#536](https://github.com/openfoodfacts/openfoodfacts-python/issues/536)) ([2ca8c85](https://github.com/openfoodfacts/openfoodfacts-python/commit/2ca8c85b1cb891680596da47e0fd043bfc029786))
+* **deps:** bump the all-actions group with 2 updates ([#577](https://github.com/openfoodfacts/openfoodfacts-python/issues/577)) ([605eebf](https://github.com/openfoodfacts/openfoodfacts-python/commit/605eebf37031627da9bd7380a864a1c7f950d17e))
+* **deps:** bump the uv group across 1 directory with 5 updates ([#534](https://github.com/openfoodfacts/openfoodfacts-python/issues/534)) ([d819fce](https://github.com/openfoodfacts/openfoodfacts-python/commit/d819fcec99b01f8b0e0998f0c6840df6c9fd18d7))
+
 ## [5.4.1](https://github.com/openfoodfacts/openfoodfacts-python/compare/v5.4.0...v5.4.1) (2026-10-20)
 
 
