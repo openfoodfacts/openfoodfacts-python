@@ -605,7 +605,19 @@ class ProductResource:
             params=params,
             method="GET",
         )
-        return typing.cast(requests.Response, r).json()
+        try:
+            return typing.cast(requests.Response, r).json()
+        except ValueError as e:
+            # ValueError covers both JSON decoders requests may use:
+            # stdlib json.JSONDecodeError and, when simplejson is
+            # installed, simplejson.JSONDecodeError (same point as
+            # get_product — requests' own JSONDecodeError subclasses
+            # the decoder in use, so catching one decoder's error
+            # leaks the other).
+            raise RuntimeError(
+                f"Unable to search products: invalid JSON response: "
+                f"{r.status_code}, {r.text[:200]}"
+            ) from e
 
     def search(
         self,
