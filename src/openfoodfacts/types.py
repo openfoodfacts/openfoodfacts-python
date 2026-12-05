@@ -1001,7 +1001,7 @@ class NutritionV3NutrientAggregated(BaseModel):
     unit: str = Field(description="Normalized unit", examples=["g", "kJ", "kcal", "%"])
     modifier: str | None = None
     source: str = Field(examples=["packaging", "manufacturer", "estimate", "usda"])
-    source_per: Literal["serving", "100g", "100ml", "1kg"]
+    source_per: Literal["serving", "100g", "100ml", "1kg", "1l"]
     source_index: int
 
 
@@ -1032,7 +1032,7 @@ class NutritionV3AggregatedSet(BaseModel):
 
 class NutritionV3InputSet(BaseModel):
     preparation: Literal["as_sold", "prepared"]
-    per: Literal["serving", "100g", "100ml", "1kg"]
+    per: Literal["serving", "100g", "100ml", "1kg", "1l"]
     source: str = Field(
         examples=["packaging", "manufacturer", "database-usda", "estimate"]
     )
