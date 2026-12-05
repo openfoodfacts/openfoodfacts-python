@@ -65,6 +65,44 @@ class TestObjectDetector:
         # Check the length of detection classes and scores
         assert len(result.detection_classes) == len(result.detection_scores)
 
+    def test_postprocess_values(self, object_detector: ObjectDetector):
+        # 3 candidates, rows are: x_center, y_center, width, height,
+        # score_label1, score_label2 (in pixels of the 640x640 input image)
+        output = np.array(
+            [
+                [320.0, 0.0, 10.0],
+                [320.0, 0.0, 10.0],
+                [64.0, 0.0, 40.0],
+                [128.0, 0.0, 40.0],
+                [0.9, 0.2, 0.4],
+                [0.1, 0.3, 0.7],
+            ],
+            dtype=np.float32,
+        )
+        response = MagicMock()
+        response.outputs = [ResponseOutputs("output0")]
+        response.raw_output_contents = [output[np.newaxis].tobytes()]
+
+        # original image is 640x640, so there is no scaling or padding
+        result = object_detector.postprocess(
+            response, threshold=0.5, original_shape=(640, 640), nms=False
+        )
+
+        assert result.num_detections == 3
+        # the 2nd candidate is below the threshold
+        assert result.detection_classes.tolist() == [0, 1]
+        np.testing.assert_allclose(result.detection_scores, [0.9, 0.7])
+        np.testing.assert_allclose(
+            result.detection_boxes,
+            [
+                # (y_min, x_min, y_max, x_max), relative coordinates
+                [0.4, 0.45, 0.6, 0.55],
+                # x_min and y_min are negative, so they are clipped to 0
+                [0.0, 0.0, 30 / 640, 30 / 640],
+            ],
+            rtol=1e-6,
+        )
+
     def test_detect_from_image(self, sample_image, object_detector: ObjectDetector):
         # Mock the Triton inference stub and response
         grpc_stub = MagicMock()
