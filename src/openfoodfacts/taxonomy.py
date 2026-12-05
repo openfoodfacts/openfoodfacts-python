@@ -401,7 +401,18 @@ class Taxonomy:
 
         for key, key_data in data.items():
             node = taxonomy[key]
-            parents = [taxonomy[ref] for ref in key_data.get("parents", [])]
+            parents = []
+            for ref in key_data.get("parents", []):
+                parent = taxonomy[ref]
+                if parent is None:
+                    # Skip parents that are not defined in the dict.
+                    logger.warning(
+                        "Skipping undefined parent %s for taxonomy node %s",
+                        ref,
+                        key,
+                    )
+                else:
+                    parents.append(parent)
             node.add_parents(parents)
 
         return taxonomy
