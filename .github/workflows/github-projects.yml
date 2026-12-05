@@ -22,7 +22,7 @@ on:
       - milestoned
       - demilestoned
 
-  pull_request_target:
+  pull_request:
     types:
       - assigned
       - unassigned
@@ -45,6 +45,8 @@ on:
 jobs:
   add-to-projects:
     name: Ventilate issues to the right GitHub projects
+    # fork PRs get no secrets on pull_request, so the PAT below is only available for issues and same-repo PRs
+    if: github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05 # v2.0.1
