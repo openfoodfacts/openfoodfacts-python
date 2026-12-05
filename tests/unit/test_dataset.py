@@ -8,6 +8,22 @@ from openfoodfacts.dataset import ProductDataset
 from openfoodfacts.types import DatasetType, Flavor
 
 
+@pytest.mark.parametrize("dataset_type", ["jsonl", DatasetType.jsonl])
+@pytest.mark.parametrize("compressed", [False, True])
+def test_downloaded_jsonl_dataset_accepts_string_and_enum(
+    tmp_path, monkeypatch, dataset_type, compressed
+):
+    path = tmp_path / ("products.jsonl.gz" if compressed else "products.jsonl")
+    open_fn = gzip.open if compressed else open
+    with open_fn(path, "wt", encoding="utf-8") as stream:
+        stream.write('{"code": "11"}\n{"code": "22"}\n')
+    monkeypatch.setattr(dataset, "get_dataset", lambda *args, **kwargs: path)
+
+    products = ProductDataset(dataset_type=dataset_type)
+
+    assert list(products) == [{"code": "11"}, {"code": "22"}]
+
+
 @pytest.mark.parametrize("prefix", ["products", "en.openfoodfacts.org.products"])
 @pytest.mark.parametrize("compressed", [False, True])
 @pytest.mark.parametrize(
