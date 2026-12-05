@@ -1,5 +1,35 @@
 # Changelog
 
+## [5.5.0](https://github.com/openfoodfacts/openfoodfacts-python/compare/v5.4.1...v5.5.0) (2026-12-05)
+
+
+### Features
+
+* accept the per 1kg nutrition basis (Open Pet Food Facts) ([#528](https://github.com/openfoodfacts/openfoodfacts-python/issues/528)) ([75b8d85](https://github.com/openfoodfacts/openfoodfacts-python/commit/75b8d85291bf1018c80b58615d6f764a41cd9ad0))
+
+
+### Bug Fixes
+
+* **api:** send configured User-Agent and timeout in ProductResource.search ([#508](https://github.com/openfoodfacts/openfoodfacts-python/issues/508)) ([859828c](https://github.com/openfoodfacts/openfoodfacts-python/commit/859828c38ef67dd69da64a85dbf878920911a4e5))
+* **api:** send configured User-Agent and timeout in RobotoffResource.predict_lang ([#509](https://github.com/openfoodfacts/openfoodfacts-python/issues/509)) ([72a6597](https://github.com/openfoodfacts/openfoodfacts-python/commit/72a65971fad6d937c939d27c1eabd8215a695737))
+* **dataset:** accept dotted local dataset filenames ([#523](https://github.com/openfoodfacts/openfoodfacts-python/issues/523)) ([689c90f](https://github.com/openfoodfacts/openfoodfacts-python/commit/689c90f54b5c972bf214d10ec754baeff4917ad8))
+* **dataset:** decode CSV products as UTF-8 ([#527](https://github.com/openfoodfacts/openfoodfacts-python/issues/527)) ([29f9628](https://github.com/openfoodfacts/openfoodfacts-python/commit/29f962840f9a8cd3b4738cf83c0b71b356731d1f))
+* **dataset:** select JSONL parser for string dataset types ([#574](https://github.com/openfoodfacts/openfoodfacts-python/issues/574)) ([856a62a](https://github.com/openfoodfacts/openfoodfacts-python/commit/856a62a7290da3e523f6e96f72e9ad2eb2d4ca24))
+* **taxonomy:** handle unprefixed ids in create_brand_taxonomy_mapping ([#538](https://github.com/openfoodfacts/openfoodfacts-python/issues/538)) ([c356c95](https://github.com/openfoodfacts/openfoodfacts-python/commit/c356c950a710faee17484b85160a3f05f4bb304d))
+* **taxonomy:** traverse shared hierarchies once ([#526](https://github.com/openfoodfacts/openfoodfacts-python/issues/526)) ([857e7a2](https://github.com/openfoodfacts/openfoodfacts-python/commit/857e7a2948d86ad3c1799d98138d478a4cdcf7fc))
+* **types:** allow plural values in Facet.from_str_or_enum and fix error message ([d813dea](https://github.com/openfoodfacts/openfoodfacts-python/commit/d813dea8ef7acbdc79e5f96190d6280ec84e72bd))
+* **types:** support plural and hyphenated values in Facet.from_str_or_enum ([#522](https://github.com/openfoodfacts/openfoodfacts-python/issues/522)) ([d813dea](https://github.com/openfoodfacts/openfoodfacts-python/commit/d813dea8ef7acbdc79e5f96190d6280ec84e72bd))
+* **utils:** clean up dataset download resources ([#525](https://github.com/openfoodfacts/openfoodfacts-python/issues/525)) ([6d923e7](https://github.com/openfoodfacts/openfoodfacts-python/commit/6d923e7da198f59d2df17aec76e7bce799e77b17))
+
+
+### Technical
+
+* add quick start steps to CONTRIBUTING.md ([#566](https://github.com/openfoodfacts/openfoodfacts-python/issues/566)) ([38c1eee](https://github.com/openfoodfacts/openfoodfacts-python/commit/38c1eeeb3d3bffe800901987cf5abeddd4516f6c))
+* **deps-dev:** bump the all-dependencies group across 1 directory with 6 updates ([#536](https://github.com/openfoodfacts/openfoodfacts-python/issues/536)) ([2ca8c85](https://github.com/openfoodfacts/openfoodfacts-python/commit/2ca8c85b1cb891680596da47e0fd043bfc029786))
+* **deps:** bump the all-actions group with 2 updates ([#577](https://github.com/openfoodfacts/openfoodfacts-python/issues/577)) ([605eebf](https://github.com/openfoodfacts/openfoodfacts-python/commit/605eebf37031627da9bd7380a864a1c7f950d17e))
+* **deps:** bump the uv group across 1 directory with 5 updates ([#534](https://github.com/openfoodfacts/openfoodfacts-python/issues/534)) ([d819fce](https://github.com/openfoodfacts/openfoodfacts-python/commit/d819fcec99b01f8b0e0998f0c6840df6c9fd18d7))
+* **usage:** show Flavor in the non-food ProductDataset example ([#558](https://github.com/openfoodfacts/openfoodfacts-python/issues/558)) ([945350a](https://github.com/openfoodfacts/openfoodfacts-python/commit/945350af4b7730b80ac657fe36d73d12efd74148))
+
 ## [5.4.1](https://github.com/openfoodfacts/openfoodfacts-python/compare/v5.4.0...v5.4.1) (2026-10-20)
 
 
