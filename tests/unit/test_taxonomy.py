@@ -434,17 +434,11 @@ class TestTaxonomyFromUrl:
     """from_url must fail loudly on HTTP errors instead of letting r.json()
     raise a confusing JSONDecodeError on the error-page body."""
 
-    def test_from_url_raises_http_error_on_404(self):
+    @pytest.mark.parametrize("status", [404, 500])
+    def test_from_url_raises_http_error(self, status):
         url = "https://example.com/taxonomy.json"
         with requests_mock.mock() as mock:
-            mock.get(url, text="<html>Not Found</html>", status_code=404)
-            with pytest.raises(requests.exceptions.HTTPError):
-                Taxonomy.from_url(url)
-
-    def test_from_url_raises_http_error_on_500(self):
-        url = "https://example.com/taxonomy.json"
-        with requests_mock.mock() as mock:
-            mock.get(url, text="<html>Server Error</html>", status_code=500)
+            mock.get(url, text="<html>Error</html>", status_code=status)
             with pytest.raises(requests.exceptions.HTTPError):
                 Taxonomy.from_url(url)
 
