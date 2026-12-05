@@ -436,10 +436,7 @@ class Taxonomy:
             for ref in key_data.get("parents", []):
                 parent = taxonomy[ref]
                 if parent is None:
-                    # A partial or hand-trimmed taxonomy may reference a
-                    # parent id that is not defined in the dict. Skip that
-                    # edge (with a warning naming it) instead of crashing
-                    # the whole load with an AttributeError.
+                    # Skip parents that are not defined in the dict.
                     logger.warning(
                         "Skipping undefined parent %s for taxonomy node %s",
                         ref,
