@@ -837,13 +837,14 @@ for product in dataset:
 <p>With <code>dataset = ProductDataset(dataset_type="csv")</code>, we automatically download (and cache) the food dataset. We can then iterate over it to get information about products.</p>
 <p>Two dataset types are available <code>csv</code> and <code>jsonl</code>. The <code>jsonl</code> dataset contains all the Open Food Facts database information but takes much more storage (&gt;5 GB), while the <code>csv</code> dataset is much ligher (~800 MB) but only contains the most important fields. The <code>jsonl</code> dataset type is used by default.</p>
 <p>You can also use <code>ProductDataset</code> to fetch other non-food datasets:</p>
-<pre><code class="language-python">from openfoodfacts import ProductDataset
+<pre><code class="language-python">from openfoodfacts import Flavor, ProductDataset
 
-dataset = ProductDataset(dataset_type=&quot;csv&quot;)
+dataset = ProductDataset(flavor=Flavor.obf, dataset_type=&quot;csv&quot;)
 
 for product in dataset:
     print(product[&quot;product_name&quot;])
 </code></pre>
+<p>The example above downloads the Open Beauty Facts dataset. Pass <code>flavor=Flavor.opff</code> for Open Pet Food Facts or <code>flavor=Flavor.opf</code> for Open Products Facts instead.</p>
 <h2 id="taxonomies">Taxonomies</h2>
 <p>For a deep dive on how to handle taxonomies, check out the <a href="../handle_taxonomies/">dedicated page</a>.</p>
 <h2 id="utilities">Utilities</h2>
