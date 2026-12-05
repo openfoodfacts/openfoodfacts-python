@@ -7,8 +7,12 @@ import requests
 from PIL import Image
 
 from openfoodfacts.utils import (
+    DEFAULT_HTTP_TIMEOUT,
     AssetLoadingException,
+    fetch_etag,
+    get_asset_from_url,
     get_image_from_url,
+    http_session,
     should_download_file,
 )
 
@@ -131,3 +135,40 @@ def test_should_download_file():
             )
             is False
         )
+
+
+def test_fetch_etag_sends_default_timeout(requests_mock):
+    """fetch_etag() must bound the HEAD request with the shared timeout"""
+    url = "https://example.com/dataset.jsonl.gz"
+    requests_mock.head(url, headers={"ETag": '"abc123"'})
+    seen = {}
+    real_head = http_session.head
+
+    def _recording_head(*args, **kwargs):
+        seen.update(kwargs)
+        return real_head(*args, **kwargs)
+
+    with patch.object(http_session, "head", side_effect=_recording_head):
+        assert fetch_etag(url) == "abc123"
+    assert seen.get("timeout") == DEFAULT_HTTP_TIMEOUT
+
+
+def test_get_asset_from_url_without_session_uses_shared_session(requests_mock):
+    """Without an explicit session, get_asset_from_url() must go through
+    the shared http_session (SDK User-Agent) with the shared timeout"""
+    url = "https://example.com/asset.json"
+    requests_mock.get(url, text="data")
+    seen = {}
+    real_get = http_session.get
+
+    def _recording_get(*args, **kwargs):
+        seen.update(kwargs)
+        return real_get(*args, **kwargs)
+
+    with patch.object(http_session, "get", side_effect=_recording_get):
+        item = get_asset_from_url(url)
+    assert item.error is None
+    assert seen.get("timeout") == DEFAULT_HTTP_TIMEOUT
+    assert (
+        requests_mock.request_history[0].headers["User-Agent"] == "openfoodfacts-python"
+    )

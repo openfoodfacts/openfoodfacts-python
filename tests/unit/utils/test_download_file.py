@@ -1,13 +1,13 @@
 from io import BytesIO
-from unittest.mock import Mock
 from unittest import mock
+from unittest.mock import Mock
 
 import pytest
 import requests
 import requests_mock
 
 from openfoodfacts import utils
-from openfoodfacts.utils import download_file, http_session
+from openfoodfacts.utils import DEFAULT_HTTP_TIMEOUT, download_file, http_session
 
 URL = "https://static.openfoodfacts.org/data/dataset.jsonl.gz"
 
@@ -94,7 +94,7 @@ def test_download_file_sends_default_timeout(tmp_path):
         m.get(URL, text="data", headers={"Content-Length": "4"})
         with mock.patch.object(http_session, "get", side_effect=_recording_get):
             download_file(URL, output_path, tmp_dir=tmp_path)
-    assert seen.get("timeout") == 10.0
+    assert seen.get("timeout") == DEFAULT_HTTP_TIMEOUT
     assert output_path.exists()
 
 

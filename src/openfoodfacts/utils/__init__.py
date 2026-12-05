@@ -31,6 +31,10 @@ except ImportError:
 http_session = requests.Session()
 http_session.headers.update({"User-Agent": "openfoodfacts-python"})
 
+# Default timeout (in seconds) for the HTTP requests sent by this module,
+# so a stalled server cannot hang a download or a check forever.
+DEFAULT_HTTP_TIMEOUT = 10.0
+
 
 def configure_root_logger(
     logger: logging.Logger,
@@ -219,7 +223,7 @@ def download_file(
     url: str,
     output_path: Path,
     tmp_dir: Path | None = None,
-    timeout: float = 10.0,
+    timeout: float = DEFAULT_HTTP_TIMEOUT,
 ):
     """Download a dataset file and store it in `output_path`.
 
@@ -230,10 +234,11 @@ def download_file(
     :param tmp_dir: parent directory for the temporary download directory, created
         if missing. The temporary download directory is removed afterwards; its
         parent is retained. Defaults to the system temporary directory.
-    :param timeout: the request timeout in seconds, defaults to 10s. It
-        applies to the connection and to the delay between received chunks,
-        so a stalled download aborts instead of hanging forever, while a
-        slow-but-progressing download of a large file is not cut off.
+    :param timeout: the request timeout in seconds, defaults to
+        `DEFAULT_HTTP_TIMEOUT`. It applies to the connection and to the
+        delay between received chunks, so a stalled download aborts
+        instead of hanging forever, while a slow-but-progressing download
+        of a large file is not cut off.
     """
     if tmp_dir is not None:
         tmp_dir.mkdir(parents=True, exist_ok=True)
@@ -286,15 +291,17 @@ def get_file_etag(dataset_path: Path) -> Optional[str]:
     return None
 
 
-def fetch_etag(url: str) -> str:
+def fetch_etag(url: str, timeout: float = DEFAULT_HTTP_TIMEOUT) -> str:
     """Get the Etag of a remote file.
 
     :param url: the file URL
+    :param timeout: the request timeout in seconds, defaults to
+        `DEFAULT_HTTP_TIMEOUT`
     :return: the Etag
     """
     # if we don't add allow_redirects=True, redirections are not
     # done with HEAD requests, and we don't get the ETag
-    r = http_session.head(url, allow_redirects=True)
+    r = http_session.head(url, allow_redirects=True, timeout=timeout)
     return r.headers.get("ETag", "").strip("'\"")
 
 
@@ -377,9 +384,9 @@ def get_asset_from_url(
 ) -> AssetDownloadItem:
     try:
         if session:
-            r = session.get(asset_url, auth=auth)
+            r = session.get(asset_url, auth=auth, timeout=DEFAULT_HTTP_TIMEOUT)
         else:
-            r = requests.get(asset_url, auth=auth)
+            r = http_session.get(asset_url, auth=auth, timeout=DEFAULT_HTTP_TIMEOUT)
     except (
         requests.exceptions.ConnectionError,
         requests.exceptions.SSLError,
