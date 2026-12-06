@@ -381,12 +381,13 @@ def get_asset_from_url(
     error_raise: bool = True,
     session: Optional[requests.Session] = None,
     auth: Optional[tuple[str, str]] = None,
+    timeout: float = DEFAULT_HTTP_TIMEOUT,
 ) -> AssetDownloadItem:
     try:
         if session:
-            r = session.get(asset_url, auth=auth, timeout=DEFAULT_HTTP_TIMEOUT)
+            r = session.get(asset_url, auth=auth, timeout=timeout)
         else:
-            r = http_session.get(asset_url, auth=auth, timeout=DEFAULT_HTTP_TIMEOUT)
+            r = http_session.get(asset_url, auth=auth, timeout=timeout)
     except (
         requests.exceptions.ConnectionError,
         requests.exceptions.SSLError,
@@ -420,6 +421,7 @@ def get_image_from_url(
     error_raise: bool = True,
     session: Optional[requests.Session] = None,
     return_struct: bool = False,
+    timeout: float = DEFAULT_HTTP_TIMEOUT,
 ) -> Union[ImageDownloadItem, "Image.Image", None]:
     """Fetch an image from `image_url` and load it.
 
@@ -430,6 +432,8 @@ def get_image_from_url(
     :param session: requests Session to use, by default no session is used.
     :param return_struct: if True, return a `ImageDownloadItem` object
         containing the image, image bytes and the response object.
+    :param timeout: timeout (in seconds) for the download request, defaults
+        to `DEFAULT_HTTP_TIMEOUT`.
     :return: the loaded image, or None if an error occured and `error_raise`
         is False. If `return_struct` is True, return a `ImageDownloadItem`
         object.
@@ -437,7 +441,7 @@ def get_image_from_url(
     if not _pillow_available:
         raise ImportError("Pillow is required to load images")
 
-    asset_item = get_asset_from_url(image_url, error_raise, session)
+    asset_item = get_asset_from_url(image_url, error_raise, session, timeout=timeout)
     response = asset_item.response
     if response is None or asset_item.error:
         if return_struct:

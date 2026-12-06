@@ -172,3 +172,24 @@ def test_get_asset_from_url_without_session_uses_shared_session(requests_mock):
     assert (
         requests_mock.request_history[0].headers["User-Agent"] == "openfoodfacts-python"
     )
+
+
+def test_get_image_from_url_forwards_timeout(requests_mock):
+    """A custom timeout passed to get_image_from_url() must reach the
+    underlying asset download."""
+    image_url = "https://example.com/image.jpg"
+    f = io.BytesIO()
+    Image.new("RGB", (100, 100), "white").save(f, format="JPEG")
+    f.seek(0)
+    requests_mock.get(image_url, content=f.read())
+    seen = {}
+    real_get = http_session.get
+
+    def _recording_get(*args, **kwargs):
+        seen.update(kwargs)
+        return real_get(*args, **kwargs)
+
+    with patch.object(http_session, "get", side_effect=_recording_get):
+        image = get_image_from_url(image_url, timeout=3.5)
+    assert isinstance(image, Image.Image)
+    assert seen.get("timeout") == 3.5
