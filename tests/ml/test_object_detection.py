@@ -103,6 +103,22 @@ class TestObjectDetector:
             rtol=1e-6,
         )
 
+    def test_postprocess_threshold_boundary(self, object_detector: ObjectDetector):
+        # float32(0.7) is 0.699999988..., which is below the float64 0.7
+        # threshold, so the candidate must be dropped on any NumPy version
+        output = np.array(
+            [[320.0], [320.0], [64.0], [128.0], [0.7], [0.1]], dtype=np.float32
+        )
+        response = MagicMock()
+        response.outputs = [ResponseOutputs("output0")]
+        response.raw_output_contents = [output[np.newaxis].tobytes()]
+
+        result = object_detector.postprocess(
+            response, threshold=0.7, original_shape=(640, 640), nms=False
+        )
+
+        assert len(result.detection_scores) == 0
+
     def test_detect_from_image(self, sample_image, object_detector: ObjectDetector):
         # Mock the Triton inference stub and response
         grpc_stub = MagicMock()

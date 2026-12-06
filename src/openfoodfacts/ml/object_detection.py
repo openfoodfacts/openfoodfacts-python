@@ -360,7 +360,10 @@ class ObjectDetector:
             raw_detection_classes, np.arange(rows)
         ].astype(np.float32)
 
-        keep = raw_detection_scores >= threshold
+        # Compare in float64 so that a float32 score is never rounded up to
+        # the threshold (NumPy 1.x and 2.x promote float32 arrays against
+        # Python floats differently)
+        keep = raw_detection_scores.astype(np.float64) >= threshold
         raw_detection_classes = raw_detection_classes[keep]
         raw_detection_scores = raw_detection_scores[keep]
 
