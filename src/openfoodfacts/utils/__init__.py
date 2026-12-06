@@ -306,7 +306,11 @@ def fetch_etag(url: str, timeout: float = DEFAULT_HTTP_TIMEOUT) -> str:
 
 
 def should_download_file(
-    url: str, filepath: Path, force_download: bool, download_newer: bool
+    url: str,
+    filepath: Path,
+    force_download: bool,
+    download_newer: bool,
+    timeout: float = DEFAULT_HTTP_TIMEOUT,
 ) -> bool:
     """Return True if the file located at `url` should be downloaded again.
 
@@ -318,6 +322,8 @@ def should_download_file(
         version compared to the cached version is available (based on file
         Etag). This parameter if ignored if force_download is True, defaults
         to False.
+    :param timeout: the request timeout in seconds used for the Etag
+        check, defaults to `DEFAULT_HTTP_TIMEOUT`
     :return: True if the file should be downloaded again, False otherwise
     """
     if filepath.is_file():
@@ -328,7 +334,7 @@ def should_download_file(
         if download_newer:
             # Check if the file is up to date
             cached_etag = get_file_etag(filepath)
-            current_etag = fetch_etag(url)
+            current_etag = fetch_etag(url, timeout=timeout)
             return cached_etag != current_etag
         else:
             # The file exists, no need to download it again

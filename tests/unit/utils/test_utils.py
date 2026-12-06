@@ -136,6 +136,26 @@ def test_should_download_file():
             is False
         )
 
+    # Test case 6: a custom timeout is passed through to the Etag check
+    with (
+        patch.object(Path, "is_file", return_value=True),
+        patch("openfoodfacts.utils.get_file_etag", return_value="etag123"),
+        patch(
+            "openfoodfacts.utils.fetch_etag", return_value="etag123"
+        ) as mock_fetch_etag,
+    ):
+        assert (
+            should_download_file(
+                url,
+                filepath,
+                force_download=False,
+                download_newer=True,
+                timeout=30.0,
+            )
+            is False
+        )
+        mock_fetch_etag.assert_called_once_with(url, timeout=30.0)
+
 
 def test_fetch_etag_sends_default_timeout(requests_mock):
     """fetch_etag() must bound the HEAD request with the shared timeout"""
