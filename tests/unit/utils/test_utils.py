@@ -7,8 +7,12 @@ import requests
 from PIL import Image
 
 from openfoodfacts.utils import (
+    DEFAULT_HTTP_TIMEOUT,
     AssetLoadingException,
+    fetch_etag,
+    get_asset_from_url,
     get_image_from_url,
+    http_session,
     should_download_file,
 )
 
@@ -131,3 +135,81 @@ def test_should_download_file():
             )
             is False
         )
+
+    # Test case 6: a custom timeout is passed through to the Etag check
+    with (
+        patch.object(Path, "is_file", return_value=True),
+        patch("openfoodfacts.utils.get_file_etag", return_value="etag123"),
+        patch(
+            "openfoodfacts.utils.fetch_etag", return_value="etag123"
+        ) as mock_fetch_etag,
+    ):
+        assert (
+            should_download_file(
+                url,
+                filepath,
+                force_download=False,
+                download_newer=True,
+                timeout=30.0,
+            )
+            is False
+        )
+        mock_fetch_etag.assert_called_once_with(url, timeout=30.0)
+
+
+def test_fetch_etag_sends_default_timeout(requests_mock):
+    """fetch_etag() must bound the HEAD request with the shared timeout"""
+    url = "https://example.com/dataset.jsonl.gz"
+    requests_mock.head(url, headers={"ETag": '"abc123"'})
+    seen = {}
+    real_head = http_session.head
+
+    def _recording_head(*args, **kwargs):
+        seen.update(kwargs)
+        return real_head(*args, **kwargs)
+
+    with patch.object(http_session, "head", side_effect=_recording_head):
+        assert fetch_etag(url) == "abc123"
+    assert seen.get("timeout") == DEFAULT_HTTP_TIMEOUT
+
+
+def test_get_asset_from_url_without_session_uses_shared_session(requests_mock):
+    """Without an explicit session, get_asset_from_url() must go through
+    the shared http_session (SDK User-Agent) with the shared timeout"""
+    url = "https://example.com/asset.json"
+    requests_mock.get(url, text="data")
+    seen = {}
+    real_get = http_session.get
+
+    def _recording_get(*args, **kwargs):
+        seen.update(kwargs)
+        return real_get(*args, **kwargs)
+
+    with patch.object(http_session, "get", side_effect=_recording_get):
+        item = get_asset_from_url(url)
+    assert item.error is None
+    assert seen.get("timeout") == DEFAULT_HTTP_TIMEOUT
+    assert (
+        requests_mock.request_history[0].headers["User-Agent"] == "openfoodfacts-python"
+    )
+
+
+def test_get_image_from_url_forwards_timeout(requests_mock):
+    """A custom timeout passed to get_image_from_url() must reach the
+    underlying asset download."""
+    image_url = "https://example.com/image.jpg"
+    f = io.BytesIO()
+    Image.new("RGB", (100, 100), "white").save(f, format="JPEG")
+    f.seek(0)
+    requests_mock.get(image_url, content=f.read())
+    seen = {}
+    real_get = http_session.get
+
+    def _recording_get(*args, **kwargs):
+        seen.update(kwargs)
+        return real_get(*args, **kwargs)
+
+    with patch.object(http_session, "get", side_effect=_recording_get):
+        image = get_image_from_url(image_url, timeout=3.5)
+    assert isinstance(image, Image.Image)
+    assert seen.get("timeout") == 3.5

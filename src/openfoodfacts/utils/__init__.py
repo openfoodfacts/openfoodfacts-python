@@ -31,6 +31,10 @@ except ImportError:
 http_session = requests.Session()
 http_session.headers.update({"User-Agent": "openfoodfacts-python"})
 
+# Default timeout (in seconds) for the HTTP requests sent by this module,
+# so a stalled server cannot hang a download or a check forever.
+DEFAULT_HTTP_TIMEOUT = 10.0
+
 
 def configure_root_logger(
     logger: logging.Logger,
@@ -215,7 +219,12 @@ def _sanitize_file_path(file_path: Path, suffix: str = "") -> Path:
     return file_path.with_name(file_path.name.replace(".", "_") + suffix)
 
 
-def download_file(url: str, output_path: Path, tmp_dir: Path | None = None):
+def download_file(
+    url: str,
+    output_path: Path,
+    tmp_dir: Path | None = None,
+    timeout: float = DEFAULT_HTTP_TIMEOUT,
+):
     """Download a dataset file and store it in `output_path`.
 
     The file metadata (`etag`, `url`, `created_at`) are stored in a JSON
@@ -225,11 +234,16 @@ def download_file(url: str, output_path: Path, tmp_dir: Path | None = None):
     :param tmp_dir: parent directory for the temporary download directory, created
         if missing. The temporary download directory is removed afterwards; its
         parent is retained. Defaults to the system temporary directory.
+    :param timeout: the request timeout in seconds, defaults to
+        `DEFAULT_HTTP_TIMEOUT`. It applies to the connection and to the
+        delay between received chunks, so a stalled download aborts
+        instead of hanging forever, while a slow-but-progressing download
+        of a large file is not cut off.
     """
     if tmp_dir is not None:
         tmp_dir.mkdir(parents=True, exist_ok=True)
 
-    with http_session.get(url, stream=True) as r:
+    with http_session.get(url, stream=True, timeout=timeout) as r:
         r.raise_for_status()
         etag = r.headers.get("ETag", "").strip("'\"")
 
@@ -277,20 +291,26 @@ def get_file_etag(dataset_path: Path) -> Optional[str]:
     return None
 
 
-def fetch_etag(url: str) -> str:
+def fetch_etag(url: str, timeout: float = DEFAULT_HTTP_TIMEOUT) -> str:
     """Get the Etag of a remote file.
 
     :param url: the file URL
+    :param timeout: the request timeout in seconds, defaults to
+        `DEFAULT_HTTP_TIMEOUT`
     :return: the Etag
     """
     # if we don't add allow_redirects=True, redirections are not
     # done with HEAD requests, and we don't get the ETag
-    r = http_session.head(url, allow_redirects=True)
+    r = http_session.head(url, allow_redirects=True, timeout=timeout)
     return r.headers.get("ETag", "").strip("'\"")
 
 
 def should_download_file(
-    url: str, filepath: Path, force_download: bool, download_newer: bool
+    url: str,
+    filepath: Path,
+    force_download: bool,
+    download_newer: bool,
+    timeout: float = DEFAULT_HTTP_TIMEOUT,
 ) -> bool:
     """Return True if the file located at `url` should be downloaded again.
 
@@ -302,6 +322,8 @@ def should_download_file(
         version compared to the cached version is available (based on file
         Etag). This parameter if ignored if force_download is True, defaults
         to False.
+    :param timeout: the request timeout in seconds used for the Etag
+        check, defaults to `DEFAULT_HTTP_TIMEOUT`
     :return: True if the file should be downloaded again, False otherwise
     """
     if filepath.is_file():
@@ -312,7 +334,7 @@ def should_download_file(
         if download_newer:
             # Check if the file is up to date
             cached_etag = get_file_etag(filepath)
-            current_etag = fetch_etag(url)
+            current_etag = fetch_etag(url, timeout=timeout)
             return cached_etag != current_etag
         else:
             # The file exists, no need to download it again
@@ -365,12 +387,13 @@ def get_asset_from_url(
     error_raise: bool = True,
     session: Optional[requests.Session] = None,
     auth: Optional[tuple[str, str]] = None,
+    timeout: float = DEFAULT_HTTP_TIMEOUT,
 ) -> AssetDownloadItem:
     try:
         if session:
-            r = session.get(asset_url, auth=auth)
+            r = session.get(asset_url, auth=auth, timeout=timeout)
         else:
-            r = requests.get(asset_url, auth=auth)
+            r = http_session.get(asset_url, auth=auth, timeout=timeout)
     except (
         requests.exceptions.ConnectionError,
         requests.exceptions.SSLError,
@@ -404,6 +427,7 @@ def get_image_from_url(
     error_raise: bool = True,
     session: Optional[requests.Session] = None,
     return_struct: bool = False,
+    timeout: float = DEFAULT_HTTP_TIMEOUT,
 ) -> Union[ImageDownloadItem, "Image.Image", None]:
     """Fetch an image from `image_url` and load it.
 
@@ -414,6 +438,8 @@ def get_image_from_url(
     :param session: requests Session to use, by default no session is used.
     :param return_struct: if True, return a `ImageDownloadItem` object
         containing the image, image bytes and the response object.
+    :param timeout: timeout (in seconds) for the download request, defaults
+        to `DEFAULT_HTTP_TIMEOUT`.
     :return: the loaded image, or None if an error occured and `error_raise`
         is False. If `return_struct` is True, return a `ImageDownloadItem`
         object.
@@ -421,7 +447,7 @@ def get_image_from_url(
     if not _pillow_available:
         raise ImportError("Pillow is required to load images")
 
-    asset_item = get_asset_from_url(image_url, error_raise, session)
+    asset_item = get_asset_from_url(image_url, error_raise, session, timeout=timeout)
     response = asset_item.response
     if response is None or asset_item.error:
         if return_struct:
