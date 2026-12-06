@@ -146,6 +146,8 @@ class RobotoffResource:
         return http_session.post(
             url=url,
             data={"text": text, "k": k, "threshold": threshold},
+            headers={"User-Agent": self.api_config.user_agent},
+            timeout=self.api_config.timeout,
         ).json()
 
 
@@ -634,6 +636,8 @@ class ProductResource:
         resp = http_session.get(
             search_url,
             params=params,
+            headers={"User-Agent": self.api_config.user_agent},
+            timeout=self.api_config.timeout,
         )
         resp.raise_for_status()
         return typing.cast(JSONType, resp.json())

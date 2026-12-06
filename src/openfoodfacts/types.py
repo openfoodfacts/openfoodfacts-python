@@ -125,14 +125,30 @@ class Facet(str, enum.Enum):
 
     @classmethod
     def from_str_or_enum(cls, value: Union[str, "Facet"]) -> "Facet":
-        """Convert a string to an enum value."""
+        """Convert a string or enum to an enum value.
+
+        Accepts either the singular enum member name (e.g. "label")
+        or the plural enum value (e.g. "labels").
+        """
         if isinstance(value, cls):
             return value
 
-        elif isinstance(value, str):
-            if value not in Facet.__members__:
-                raise ValueError("unknown Facet: %s", value)
-            return cls[value]
+        if isinstance(value, str):
+            if value in cls.__members__:
+                return cls[value]
+            try:
+                return cls(value)
+            except ValueError:
+                normalized = value.replace("-", "_")
+                if normalized in cls.__members__:
+                    return cls[normalized]
+                try:
+                    return cls(normalized)
+                except ValueError:
+                    pass
+            raise ValueError(f"unknown Facet: {value}")
+
+        raise TypeError(f"Expected Facet or str, got {type(value).__name__}")
 
 
 class Environment(str, enum.Enum):
@@ -985,7 +1001,7 @@ class NutritionV3NutrientAggregated(BaseModel):
     unit: str = Field(description="Normalized unit", examples=["g", "kJ", "kcal", "%"])
     modifier: str | None = None
     source: str = Field(examples=["packaging", "manufacturer", "estimate", "usda"])
-    source_per: Literal["serving", "100g", "100ml"]
+    source_per: Literal["serving", "100g", "100ml", "1kg"]
     source_index: int
 
 
@@ -1009,13 +1025,14 @@ class NutritionV3NutrientInput(BaseModel):
 
 class NutritionV3AggregatedSet(BaseModel):
     preparation: Literal["as_sold", "prepared"]
-    per: Literal["100g", "100ml"]
+    # Open Pet Food Facts aggregates nutrients per 1kg
+    per: Literal["100g", "100ml", "1kg"]
     nutrients: dict[str, NutritionV3NutrientAggregated] = Field(default_factory=dict)
 
 
 class NutritionV3InputSet(BaseModel):
     preparation: Literal["as_sold", "prepared"]
-    per: Literal["serving", "100g", "100ml"]
+    per: Literal["serving", "100g", "100ml", "1kg"]
     source: str = Field(
         examples=["packaging", "manufacturer", "database-usda", "estimate"]
     )

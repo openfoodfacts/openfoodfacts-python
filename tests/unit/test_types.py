@@ -1,6 +1,7 @@
 import pytest
 
 from openfoodfacts.types import (
+    Facet,
     Flavor,
     JSONType,
     NutritionV3,
@@ -392,9 +393,53 @@ NUTRITION_4 = {
 }
 
 
+# Open Pet Food Facts: nutrients are aggregated per 1kg, and input sets can be per 1kg
+NUTRITION_PETFOOD_1KG = {
+    "aggregated_set": {
+        "preparation": "as_sold",
+        "per": "1kg",
+        "nutrients": {
+            "proteins": {
+                "value": 280,
+                "unit": "g",
+                "source": "packaging",
+                "source_per": "1kg",
+                "source_index": 0,
+            },
+            "fat": {
+                "value": 150,
+                "unit": "g",
+                "source": "packaging",
+                "source_per": "100g",
+                "source_index": 1,
+            },
+        },
+    },
+    "input_sets": [
+        {
+            "preparation": "as_sold",
+            "per": "1kg",
+            "per_quantity": 1000,
+            "per_unit": "g",
+            "source": "packaging",
+            "nutrients": {"proteins": {"value": 280, "unit": "g"}},
+        },
+        {
+            "preparation": "as_sold",
+            "per": "100g",
+            "per_quantity": 100,
+            "per_unit": "g",
+            "source": "packaging",
+            "nutrients": {"fat": {"value": 15, "unit": "g"}},
+        },
+    ],
+}
+
+
 class TestNutritionV3:
     @pytest.mark.parametrize(
-        "obj", [NUTRITION_1, NUTRITION_2, NUTRITION_3, NUTRITION_4]
+        "obj",
+        [NUTRITION_1, NUTRITION_2, NUTRITION_3, NUTRITION_4, NUTRITION_PETFOOD_1KG],
     )
     def test_parse(self, obj: JSONType):
         NutritionV3.model_validate(obj)
@@ -407,6 +452,15 @@ class TestNutritionV3:
         assert (
             len(nutrition_obj.filter_input_sets(source="packaging", per="100ml")) == 0
         )
+
+    def test_per_1kg(self):
+        nutrition_obj = NutritionV3.model_validate(NUTRITION_PETFOOD_1KG)
+        assert nutrition_obj.aggregated_set is not None
+        assert nutrition_obj.aggregated_set.per == "1kg"
+        assert nutrition_obj.aggregated_set.nutrients["proteins"].source_per == "1kg"
+        assert len(nutrition_obj.filter_input_sets(per="1kg")) == 1
+        result = nutrition_obj.get_input_nutrient(nutrient="proteins", per="1kg")
+        assert result is not None and result.value == 280
 
     def test_get_input_nutrient(self):
         nutrition_obj = NutritionV3.model_validate(NUTRITION_2)
@@ -458,3 +512,37 @@ class TestNutritionV3NutrientInput:
             }
         )
         assert parsed.value_string == "5.2"
+
+
+class TestFacet:
+    def test_from_str_or_enum_with_enum(self):
+        assert Facet.from_str_or_enum(Facet.brand) == Facet.brand
+        assert Facet.from_str_or_enum(Facet.label) == Facet.label
+
+    def test_from_str_or_enum_with_singular_name(self):
+        assert Facet.from_str_or_enum("brand") == Facet.brand
+        assert Facet.from_str_or_enum("category") == Facet.category
+        assert Facet.from_str_or_enum("additive") == Facet.additive
+
+    def test_from_str_or_enum_with_plural_value(self):
+        # As documented in API docstrings (e.g. "labels", "brands", "categories")
+        assert Facet.from_str_or_enum("brands") == Facet.brand
+        assert Facet.from_str_or_enum("labels") == Facet.label
+        assert Facet.from_str_or_enum("categories") == Facet.category
+
+    def test_from_str_or_enum_with_hyphenated_value(self):
+        assert (
+            Facet.from_str_or_enum("data-quality-warnings")
+            == Facet.data_quality_warning
+        )
+        assert Facet.from_str_or_enum("packager-codes") == Facet.packager_code
+
+    def test_from_str_or_enum_unknown_string_raises_value_error(self):
+        with pytest.raises(ValueError, match="unknown Facet: unknown_facet"):
+            Facet.from_str_or_enum("unknown_facet")
+
+    def test_from_str_or_enum_invalid_type_raises_type_error(self):
+        with pytest.raises(TypeError, match="Expected Facet or str, got int"):
+            Facet.from_str_or_enum(123)
+        with pytest.raises(TypeError, match="Expected Facet or str, got NoneType"):
+            Facet.from_str_or_enum(None)
