@@ -436,10 +436,45 @@ NUTRITION_PETFOOD_1KG = {
 }
 
 
+# Water and other drinks can be entered per 1l; the aggregated set stays per 100ml
+NUTRITION_WATER_1L = {
+    "aggregated_set": {
+        "preparation": "as_sold",
+        "per": "100ml",
+        "nutrients": {
+            "sodium": {
+                "value": 0.0011,
+                "unit": "g",
+                "source": "packaging",
+                "source_per": "1l",
+                "source_index": 0,
+            },
+        },
+    },
+    "input_sets": [
+        {
+            "preparation": "as_sold",
+            "per": "1l",
+            "per_quantity": 1000,
+            "per_unit": "ml",
+            "source": "packaging",
+            "nutrients": {"sodium": {"value": 11, "unit": "mg"}},
+        },
+    ],
+}
+
+
 class TestNutritionV3:
     @pytest.mark.parametrize(
         "obj",
-        [NUTRITION_1, NUTRITION_2, NUTRITION_3, NUTRITION_4, NUTRITION_PETFOOD_1KG],
+        [
+            NUTRITION_1,
+            NUTRITION_2,
+            NUTRITION_3,
+            NUTRITION_4,
+            NUTRITION_PETFOOD_1KG,
+            NUTRITION_WATER_1L,
+        ],
     )
     def test_parse(self, obj: JSONType):
         NutritionV3.model_validate(obj)
@@ -461,6 +496,14 @@ class TestNutritionV3:
         assert len(nutrition_obj.filter_input_sets(per="1kg")) == 1
         result = nutrition_obj.get_input_nutrient(nutrient="proteins", per="1kg")
         assert result is not None and result.value == 280
+
+    def test_per_1l(self):
+        nutrition_obj = NutritionV3.model_validate(NUTRITION_WATER_1L)
+        assert nutrition_obj.aggregated_set is not None
+        assert nutrition_obj.aggregated_set.nutrients["sodium"].source_per == "1l"
+        assert len(nutrition_obj.filter_input_sets(per="1l")) == 1
+        result = nutrition_obj.get_input_nutrient(nutrient="sodium", per="1l")
+        assert result is not None and result.value == 11
 
     def test_get_input_nutrient(self):
         nutrition_obj = NutritionV3.model_validate(NUTRITION_2)
