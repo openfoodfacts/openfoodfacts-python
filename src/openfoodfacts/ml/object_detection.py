@@ -360,20 +360,21 @@ class ObjectDetector:
             raw_detection_classes, np.arange(rows)
         ].astype(np.float32)
 
-        # Compare in float64 so that a float32 score is never rounded up to
-        # the threshold (NumPy 1.x and 2.x promote float32 arrays against
-        # Python floats differently)
-        keep = raw_detection_scores.astype(np.float64) >= threshold
+        # Match the precision of scalar float32 arithmetic, which is float64
+        # on NumPy 1.x and float32 on NumPy 2.x. It affects both the threshold
+        # comparison and the boxes kept by NMS.
+        scalar_dtype = (np.float32(1) * 0.5).dtype
+
+        keep = raw_detection_scores.astype(scalar_dtype) >= threshold
         raw_detection_classes = raw_detection_classes[keep]
         raw_detection_scores = raw_detection_scores[keep]
 
         # The bounding box is in the format (x, y, width, height) in
         # relative coordinates
         # x and y are the coordinates of the center of the bounding box
-        # Match the precision of scalar float32 arithmetic, which is float64
-        # on NumPy 1.x and float32 on NumPy 2.x. It can change what NMS keeps.
-        box_dtype = (np.float32(1) * 0.5).dtype
-        x_center, y_center, bbox_width, bbox_height = output[:4, keep].astype(box_dtype)
+        x_center, y_center, bbox_width, bbox_height = output[:4, keep].astype(
+            scalar_dtype
+        )
         x_min = x_center - 0.5 * bbox_width
         y_min = y_center - 0.5 * bbox_height
         x_max = x_min + bbox_width

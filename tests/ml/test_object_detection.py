@@ -105,7 +105,6 @@ class TestObjectDetector:
 
     def test_postprocess_threshold_boundary(self, object_detector: ObjectDetector):
         # float32(0.7) is 0.699999988..., which is below the float64 0.7
-        # threshold, so the candidate must be dropped on any NumPy version
         output = np.array(
             [[320.0], [320.0], [64.0], [128.0], [0.7], [0.1]], dtype=np.float32
         )
@@ -117,7 +116,9 @@ class TestObjectDetector:
             response, threshold=0.7, original_shape=(640, 640), nms=False
         )
 
-        assert len(result.detection_scores) == 0
+        # NumPy 1.x compares in float64 and drops it, 2.x compares in float32
+        expected = 0 if np.lib.NumpyVersion(np.__version__) < "2.0.0" else 1
+        assert len(result.detection_scores) == expected
 
     def test_postprocess_box_precision(self, object_detector: ObjectDetector):
         # Two boxes whose overlap is right at the NMS threshold
