@@ -196,6 +196,20 @@ def extract_source_from_url(url: str) -> str:
     return url_path.replace("\\", "/")
 
 
+def _resolve_cached_image_url(original_url: str, cache_path: str) -> str:
+    """Return the S3 cache URL if reachable, otherwise fall back to original_url."""
+    cache_url = f"{AWS_S3_BASE_URL}{cache_path}"
+    try:
+        if requests.head(cache_url, timeout=5).status_code == 200:
+            return cache_url
+    except requests.RequestException as exc:
+        logger.debug(f"Cache probe failed for {cache_url}: {exc}")
+        return original_url
+
+    logger.debug(f"Image not found in cache: {cache_url}")
+    return original_url
+
+
 def download_image(
     image: Union[str, Tuple[str, str]],
     use_cache: bool = True,
@@ -228,26 +242,18 @@ def download_image(
         raise ImportError("Pillow is required to use this function")
 
     if isinstance(image, str):
-        if use_cache:
-            image_path = extract_source_from_url(image)
-            image_url = f"{AWS_S3_BASE_URL}{image_path}"
-
-            if requests.head(image_url).status_code != 200:
-                logger.debug(f"Image not found in cache: {image_url}")
-                image_url = image
-        else:
-            image_url = image
-
-    if isinstance(image, tuple):
-        if use_cache:
-            image_path = generate_image_path(*image)
-            image_url = f"{AWS_S3_BASE_URL}{image_path}"
-
-            if requests.head(image_url).status_code != 200:
-                logger.debug(f"Image not found in cache: {image_url}")
-                image_url = generate_image_url(*image)
-        else:
-            image_url = generate_image_url(*image)
+        image_url = (
+            _resolve_cached_image_url(image, extract_source_from_url(image))
+            if use_cache
+            else image
+        )
+    elif isinstance(image, tuple):
+        original_url = generate_image_url(*image)
+        image_url = (
+            _resolve_cached_image_url(original_url, generate_image_path(*image))
+            if use_cache
+            else original_url
+        )
 
     logger.debug(f"Downloading image from {image_url}")
     return get_image_from_url(
