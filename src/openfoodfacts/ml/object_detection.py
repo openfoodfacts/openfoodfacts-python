@@ -182,19 +182,21 @@ def apply_nms(
     :return: bounding boxes, scores, classes after NMS
     """
 
-    count = bboxes.shape[0]
-    bboxes_nms = np.zeros((count, 4), dtype=np.float32)
-    for i in range(count):
-        # raw_detection_boxes format: y_min, x_min, y_max, x_max
-        # expected format: x, y, width, height
-        # See Rec2d constructor:
-        # https://docs.opencv.org/4.x/javadoc/org/opencv/core/Rect2d.html#%3Cinit%3E(double,double,double,double)
-        # and NMSBoxes documentation:
-        # https://docs.opencv.org/4.x/d6/d0f/group__dnn.html#ga6e9e67e8d1d8b3a70b55ab9ea715e70d
-        bboxes_nms[i, 0] = bboxes[i, 1]  # x_min
-        bboxes_nms[i, 1] = bboxes[i, 0]  # y_min
-        bboxes_nms[i, 2] = bboxes[i, 3] - bboxes[i, 1]  # box_width
-        bboxes_nms[i, 3] = bboxes[i, 2] - bboxes[i, 0]  # box_height
+    # raw_detection_boxes format: y_min, x_min, y_max, x_max
+    # expected format: x, y, width, height
+    # See Rec2d constructor:
+    # https://docs.opencv.org/4.x/javadoc/org/opencv/core/Rect2d.html#%3Cinit%3E(double,double,double,double)
+    # and NMSBoxes documentation:
+    # https://docs.opencv.org/4.x/d6/d0f/group__dnn.html#ga6e9e67e8d1d8b3a70b55ab9ea715e70d
+    bboxes_nms = np.stack(
+        [
+            bboxes[:, 1],  # x_min
+            bboxes[:, 0],  # y_min
+            bboxes[:, 3] - bboxes[:, 1],  # box_width
+            bboxes[:, 2] - bboxes[:, 0],  # box_height
+        ],
+        axis=1,
+    ).astype(np.float32)
 
     detection_box_indices = dnn.NMSBoxes(
         bboxes=bboxes_nms,  # type: ignore
@@ -205,14 +207,10 @@ def apply_nms(
         eta=nms_eta,
     )
 
-    detection_classes = np.zeros(len(detection_box_indices), dtype=int)
-    detection_scores = np.zeros(len(detection_box_indices), dtype=np.float32)
-    detection_boxes = np.zeros((len(detection_box_indices), 4), dtype=np.float32)
-
-    for i, idx in enumerate(detection_box_indices):
-        detection_classes[i] = classes[idx]
-        detection_scores[i] = scores[idx]
-        detection_boxes[i] = bboxes[idx]
+    indices = np.asarray(detection_box_indices, dtype=int).reshape(-1)
+    detection_classes = classes[indices].astype(int)
+    detection_scores = scores[indices].astype(np.float32)
+    detection_boxes = bboxes[indices].astype(np.float32)
 
     return detection_boxes, detection_scores, detection_classes
 
@@ -354,47 +352,46 @@ class ObjectDetector:
 
         # output is of shape (num_classes + 4, num_detections)
         rows = output.shape[1]
-        raw_detection_classes = np.zeros(rows, dtype=int)
-        raw_detection_scores = np.zeros(rows, dtype=np.float32)
-        raw_detection_boxes = np.zeros((rows, 4), dtype=np.float32)
-        selected = 0
-        for i in range(rows):
-            classes_scores = output[4:, i]
-            max_cls_idx = np.argmax(classes_scores)
-            max_score = classes_scores[max_cls_idx]
-            if max_score < threshold:
-                continue
-            raw_detection_classes[selected] = max_cls_idx
-            raw_detection_scores[selected] = max_score
 
-            # The bounding box is in the format (x, y, width, height) in
-            # relative coordinates
-            # x and y are the coordinates of the center of the bounding box
-            bbox_width = output[2, i]
-            bbox_height = output[3, i]
-            x_min = output[0, i] - 0.5 * bbox_width
-            y_min = output[1, i] - 0.5 * bbox_height
-            x_max = x_min + bbox_width
-            y_max = y_min + bbox_height
+        # For each candidate, keep the class with the highest score
+        class_scores = output[4:]
+        raw_detection_classes = np.argmax(class_scores, axis=0)
+        raw_detection_scores = class_scores[
+            raw_detection_classes, np.arange(rows)
+        ].astype(np.float32)
 
-            # We save the bounding box in the format
-            # (y_min, x_min, y_max, x_max) in relative coordinates
-            # Scale the bounding boxes back to the original image size
+        # Match the precision of scalar float32 arithmetic, which is float64
+        # on NumPy 1.x and float32 on NumPy 2.x. It affects both the threshold
+        # comparison and the boxes kept by NMS.
+        scalar_dtype = (np.float32(1) * 0.5).dtype
 
-            reversed_bboxes = reverse_bbox_transform(
-                augmented_bbox=[y_min, x_min, y_max, x_max],
-                original_shape=original_shape,
-                image_size=self.image_size,
-            )
-            raw_detection_boxes[selected, 0] = max(0.0, min(1.0, reversed_bboxes[0]))
-            raw_detection_boxes[selected, 1] = max(0.0, min(1.0, reversed_bboxes[1]))
-            raw_detection_boxes[selected, 2] = max(0.0, min(1.0, reversed_bboxes[2]))
-            raw_detection_boxes[selected, 3] = max(0.0, min(1.0, reversed_bboxes[3]))
-            selected += 1
+        keep = raw_detection_scores.astype(scalar_dtype) >= threshold
+        raw_detection_classes = raw_detection_classes[keep]
+        raw_detection_scores = raw_detection_scores[keep]
 
-        raw_detection_classes = raw_detection_classes[:selected]
-        raw_detection_scores = raw_detection_scores[:selected]
-        raw_detection_boxes = raw_detection_boxes[:selected]
+        # The bounding box is in the format (x, y, width, height) in
+        # relative coordinates
+        # x and y are the coordinates of the center of the bounding box
+        x_center, y_center, bbox_width, bbox_height = output[:4, keep].astype(
+            scalar_dtype
+        )
+        x_min = x_center - 0.5 * bbox_width
+        y_min = y_center - 0.5 * bbox_height
+        x_max = x_min + bbox_width
+        y_max = y_min + bbox_height
+
+        # We save the bounding box in the format
+        # (y_min, x_min, y_max, x_max) in relative coordinates
+        # Scale the bounding boxes back to the original image size
+        # (reverse_bbox_transform only uses arithmetic, so it works on arrays)
+        reversed_bboxes = reverse_bbox_transform(
+            augmented_bbox=[y_min, x_min, y_max, x_max],
+            original_shape=original_shape,
+            image_size=self.image_size,
+        )
+        raw_detection_boxes = np.clip(
+            np.stack(reversed_bboxes, axis=1), 0.0, 1.0
+        ).astype(np.float32)
 
         metrics: dict[str, float] = {}
 
