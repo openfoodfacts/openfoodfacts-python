@@ -119,6 +119,26 @@ class TestObjectDetector:
 
         assert len(result.detection_scores) == 0
 
+    def test_postprocess_box_precision(self, object_detector: ObjectDetector):
+        # Two boxes whose overlap is right at the NMS threshold
+        box_1 = [245.62167358398438, 370.7536315917969]
+        box_2 = [252.79714965820312, 370.7536315917969]
+        size = [40.66101837158203, 119.25342559814453]
+        output = np.array(
+            [box_1 + size + [0.9, 0.0], box_2 + size + [0.8, 0.0]], dtype=np.float32
+        ).T
+        response = MagicMock()
+        response.outputs = [ResponseOutputs("output0")]
+        response.raw_output_contents = [output.tobytes()]
+
+        result = object_detector.postprocess(
+            response, threshold=0.25, original_shape=(720, 1280), nms_threshold=0.7
+        )
+
+        # same result as the previous scalar implementation on each NumPy version
+        expected = 2 if np.lib.NumpyVersion(np.__version__) < "2.0.0" else 1
+        assert len(result.detection_scores) == expected
+
     def test_detect_from_image(self, sample_image, object_detector: ObjectDetector):
         # Mock the Triton inference stub and response
         grpc_stub = MagicMock()

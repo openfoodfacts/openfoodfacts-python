@@ -370,7 +370,10 @@ class ObjectDetector:
         # The bounding box is in the format (x, y, width, height) in
         # relative coordinates
         # x and y are the coordinates of the center of the bounding box
-        x_center, y_center, bbox_width, bbox_height = output[:4, keep]
+        # Match the precision of scalar float32 arithmetic, which is float64
+        # on NumPy 1.x and float32 on NumPy 2.x. It can change what NMS keeps.
+        box_dtype = (np.float32(1) * 0.5).dtype
+        x_center, y_center, bbox_width, bbox_height = output[:4, keep].astype(box_dtype)
         x_min = x_center - 0.5 * bbox_width
         y_min = y_center - 0.5 * bbox_height
         x_max = x_min + bbox_width
