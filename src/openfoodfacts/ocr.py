@@ -990,9 +990,9 @@ class BoundingPoly:
     def get_direction_vector_alpha_distance(self) -> Tuple[float, float]:
         left_point, right_point = self.get_direction_vector()
         alpha = (right_point[1] - left_point[1]) / (right_point[0] - left_point[0])
-        distance = math.sqrt(
-            (left_point[0] - right_point[0]) ** 2
-            + (left_point[0] - right_point[0]) ** 2
+        distance = math.hypot(
+            right_point[0] - left_point[0],
+            right_point[1] - left_point[1],
         )
         return alpha, distance
 

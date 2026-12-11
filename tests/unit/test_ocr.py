@@ -2,7 +2,7 @@ from typing import Optional, Tuple
 
 import pytest
 
-from openfoodfacts.ocr import OCRResult
+from openfoodfacts.ocr import BoundingPoly, OCRResult
 
 
 @pytest.mark.parametrize(
@@ -50,3 +50,20 @@ def test_get_words_in_area(
         assert words is not None
         assert len(words) == 1
         assert words[0].text.strip() == expected_text
+
+
+def test_get_direction_vector_alpha_distance():
+    # left_point = (0.0, 5.0), right_point = (3.0, 9.0) -> dx = 3.0, dy = 4.0
+    poly = BoundingPoly(
+        {
+            "vertices": [
+                {"x": 0, "y": 0},
+                {"x": 3, "y": 4},
+                {"x": 3, "y": 14},
+                {"x": 0, "y": 10},
+            ]
+        }
+    )
+    alpha, distance = poly.get_direction_vector_alpha_distance()
+    assert alpha == pytest.approx(4 / 3)
+    assert distance == pytest.approx(5.0)
