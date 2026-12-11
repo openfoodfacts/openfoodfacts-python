@@ -40,7 +40,7 @@ api.product.get(code)
 ### Perform text search
 
 ```python
-results = api.product.text_search("pizza")
+results = api.product.search("pizza")
 ```
 
 ### Create a new product or update an existing one

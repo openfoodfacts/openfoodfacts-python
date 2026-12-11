@@ -583,12 +583,21 @@ class ProductResource:
     ):
         """Search products using a textual query.
 
+        .. deprecated:: 5.4.1
+            The underlying /cgi/search.pl endpoint now requires authentication.
+            Use :meth:`search` instead.
+
         :param query: the search query
         :param page: requested page (starts at 1), defaults to 1
         :param page_size: number of items per page, defaults to 20
         :param sort_by: result sorting key, defaults to None (no sorting)
         :return: the search results
         """
+        warnings.warn(
+            "text_search() is deprecated, use api.product.search() instead",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         # We force usage of v2 of API
         params = {
             "search_terms": query,
