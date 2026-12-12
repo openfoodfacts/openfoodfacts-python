@@ -43,6 +43,8 @@ api.product.get(code)
 results = api.product.search("pizza")
 ```
 
+> Note: `search()` only searches Open Food Facts and ignores the `flavor` and `country` settings. Results are under `hits`, not `products`.
+
 ### Create a new product or update an existing one
 
 ```python
