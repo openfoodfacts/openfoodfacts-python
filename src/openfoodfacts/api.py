@@ -600,7 +600,8 @@ class ProductResource:
         :return: the search results
         """
         warnings.warn(
-            "text_search() is deprecated, use api.product.search() instead",
+            "text_search() is deprecated. For Open Food Facts, use api.product.search() instead; "
+            "it ignores flavor and country and returns results under 'hits'.",
             DeprecationWarning,
             stacklevel=2,
         )
