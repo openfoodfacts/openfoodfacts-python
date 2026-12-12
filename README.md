@@ -67,9 +67,11 @@ api.product.get(code, fields=["code", "product_name"])
 *Perform text search*
 
 ```python
-api.product.text_search("mineral water")
-# {"count": 3006628, "page": 1, "page_count": 20, "page_size": 20, "products": [{...}], "skip": 0}
+api.product.search("mineral water")
+# {"hits": [{...}], ...}
 ```
+
+> Note: `search()` only searches Open Food Facts and ignores the `flavor` and `country` settings. Results are under `hits`, not `products`.
 
 *Create a new product or update an existing one*
 
