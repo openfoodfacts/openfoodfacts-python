@@ -585,7 +585,13 @@ class ProductResource:
 
         .. deprecated:: 5.4.1
             The underlying /cgi/search.pl endpoint now requires authentication.
-            Use :meth:`search` instead.
+            Use :meth:`search` instead, for Open Food Facts only.
+
+            Differences from text_search():
+
+            - search() ignores the API's flavor and country settings.
+            - Results are under "hits", not "products".
+            - The default page size is 24.
 
         :param query: the search query
         :param page: requested page (starts at 1), defaults to 1
