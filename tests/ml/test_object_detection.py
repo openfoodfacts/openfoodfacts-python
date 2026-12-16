@@ -65,6 +65,81 @@ class TestObjectDetector:
         # Check the length of detection classes and scores
         assert len(result.detection_classes) == len(result.detection_scores)
 
+    def test_postprocess_values(self, object_detector: ObjectDetector):
+        # 3 candidates, rows are: x_center, y_center, width, height,
+        # score_label1, score_label2 (in pixels of the 640x640 input image)
+        output = np.array(
+            [
+                [320.0, 0.0, 10.0],
+                [320.0, 0.0, 10.0],
+                [64.0, 0.0, 40.0],
+                [128.0, 0.0, 40.0],
+                [0.9, 0.2, 0.4],
+                [0.1, 0.3, 0.7],
+            ],
+            dtype=np.float32,
+        )
+        response = MagicMock()
+        response.outputs = [ResponseOutputs("output0")]
+        response.raw_output_contents = [output[np.newaxis].tobytes()]
+
+        # original image is 640x640, so there is no scaling or padding
+        result = object_detector.postprocess(
+            response, threshold=0.5, original_shape=(640, 640), nms=False
+        )
+
+        assert result.num_detections == 3
+        # the 2nd candidate is below the threshold
+        assert result.detection_classes.tolist() == [0, 1]
+        np.testing.assert_allclose(result.detection_scores, [0.9, 0.7])
+        np.testing.assert_allclose(
+            result.detection_boxes,
+            [
+                # (y_min, x_min, y_max, x_max), relative coordinates
+                [0.4, 0.45, 0.6, 0.55],
+                # x_min and y_min are negative, so they are clipped to 0
+                [0.0, 0.0, 30 / 640, 30 / 640],
+            ],
+            rtol=1e-6,
+        )
+
+    def test_postprocess_threshold_boundary(self, object_detector: ObjectDetector):
+        # float32(0.7) is 0.699999988..., which is below the float64 0.7
+        output = np.array(
+            [[320.0], [320.0], [64.0], [128.0], [0.7], [0.1]], dtype=np.float32
+        )
+        response = MagicMock()
+        response.outputs = [ResponseOutputs("output0")]
+        response.raw_output_contents = [output[np.newaxis].tobytes()]
+
+        result = object_detector.postprocess(
+            response, threshold=0.7, original_shape=(640, 640), nms=False
+        )
+
+        # NumPy 1.x compares in float64 and drops it, 2.x compares in float32
+        expected = 0 if np.lib.NumpyVersion(np.__version__) < "2.0.0" else 1
+        assert len(result.detection_scores) == expected
+
+    def test_postprocess_box_precision(self, object_detector: ObjectDetector):
+        # Two boxes whose overlap is right at the NMS threshold
+        box_1 = [245.62167358398438, 370.7536315917969]
+        box_2 = [252.79714965820312, 370.7536315917969]
+        size = [40.66101837158203, 119.25342559814453]
+        output = np.array(
+            [box_1 + size + [0.9, 0.0], box_2 + size + [0.8, 0.0]], dtype=np.float32
+        ).T
+        response = MagicMock()
+        response.outputs = [ResponseOutputs("output0")]
+        response.raw_output_contents = [output.tobytes()]
+
+        result = object_detector.postprocess(
+            response, threshold=0.25, original_shape=(720, 1280), nms_threshold=0.7
+        )
+
+        # same result as the previous scalar implementation on each NumPy version
+        expected = 2 if np.lib.NumpyVersion(np.__version__) < "2.0.0" else 1
+        assert len(result.detection_scores) == expected
+
     def test_detect_from_image(self, sample_image, object_detector: ObjectDetector):
         # Mock the Triton inference stub and response
         grpc_stub = MagicMock()
