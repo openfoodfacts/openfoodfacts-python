@@ -433,7 +433,7 @@ class Taxonomy:
 
     @classmethod
     def from_type(
-        cls, taxonomy_type: TaxonomyType, flavor: Flavor = Flavor.off
+        cls, taxonomy_type: TaxonomyType | str, flavor: Flavor | str = Flavor.off
     ) -> "Taxonomy":
         """Create a Taxonomy from a taxonomy file hosted online from a
         taxonomy type.
@@ -442,13 +442,15 @@ class Taxonomy:
         :param flavor: The data source, defaults to Flavor.off
         :return: a Taxonomy
         """
+        taxonomy_type = TaxonomyType[taxonomy_type]
+        flavor = Flavor(flavor)
         url = _generate_file_path(taxonomy_type, flavor)
         return cls.from_url(url)
 
 
 def get_taxonomy(
     taxonomy_type: TaxonomyType | str,
-    flavor: Flavor = Flavor.off,
+    flavor: Flavor | str = Flavor.off,
     force_download: bool = False,
     download_newer: bool = False,
     cache_dir: Path | None = None,
@@ -473,6 +475,7 @@ def get_taxonomy(
     :return: a Taxonomy
     """
     taxonomy_type = TaxonomyType[taxonomy_type]
+    flavor = Flavor(flavor)
     filename = f"{flavor.name}-{taxonomy_type.name}.json"
 
     cache_dir = DEFAULT_CACHE_DIR if cache_dir is None else cache_dir
