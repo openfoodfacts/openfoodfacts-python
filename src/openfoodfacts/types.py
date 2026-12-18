@@ -906,6 +906,14 @@ class APIConfig(BaseModel):
     def check_user_agent(self):
         if not isinstance(self.user_agent, str) or not self.user_agent.strip():
             raise ValueError("User agent must be a string and cannot be empty.")
+        self.user_agent = self.user_agent.strip()
+        try:
+            self.user_agent.encode("latin-1")
+        except UnicodeEncodeError:
+            raise ValueError(
+                "User agent cannot contain characters that cannot be encoded "
+                "as Latin-1, as it is sent as an HTTP header."
+            ) from None
         return self
 
 
