@@ -81,6 +81,7 @@ class TestProducts:
             ):
                 api.product.get(code, raise_if_invalid=True)
 
+    @pytest.mark.filterwarnings("ignore:text_search:DeprecationWarning")
     def test_text_search(self):
         api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
         with requests_mock.mock() as mock:
@@ -104,6 +105,16 @@ class TestProducts:
                 "banania", page=2, page_size=10, sort_by="unique_scans"
             )
             assert res["products"] == ["banania", "banania big"]
+
+    def test_text_search_deprecation_warning(self):
+        api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
+        with requests_mock.mock() as mock:
+            mock.get(
+                "https://world.openfoodfacts.org/cgi/search.pl",
+                text=json.dumps({"products": [], "count": 0}),
+            )
+            with pytest.warns(DeprecationWarning, match=r"api\.product\.search\(\)"):
+                api.product.text_search("kinder bueno")
 
     def test_parse_ingredients(self):
         api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
