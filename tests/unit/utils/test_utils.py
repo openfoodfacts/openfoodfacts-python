@@ -131,3 +131,27 @@ def test_should_download_file():
             )
             is False
         )
+
+
+@pytest.mark.parametrize("error_raise", [False, True])
+@pytest.mark.parametrize("return_struct", [False, True])
+def test_get_image_from_url_truncated_png(requests_mock, error_raise, return_struct):
+    image_url = "https://example.com/truncated.png"
+    image_bytes = io.BytesIO()
+    Image.new("RGB", (10, 10), "white").save(image_bytes, format="PNG")
+    # Preserve the PNG signature but truncate its first chunk.
+    requests_mock.get(image_url, content=image_bytes.getvalue()[:20])
+
+    if error_raise:
+        with pytest.raises(AssetLoadingException, match="Cannot identify image"):
+            get_image_from_url(image_url, return_struct=return_struct)
+    else:
+        result = get_image_from_url(
+            image_url, error_raise=False, return_struct=return_struct
+        )
+        if return_struct:
+            assert result.image is None
+            assert result.response.status_code == 200
+            assert result.error == f"Cannot identify image {image_url}"
+        else:
+            assert result is None
