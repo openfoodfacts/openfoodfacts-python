@@ -82,8 +82,8 @@ def reverse_bbox_transform(
     scale = image_size / max(original_h, original_w)
 
     # The dimensions of the image *after* scaling but *before* padding
-    scaled_h = int(original_h * scale)
-    scaled_w = int(original_w * scale)
+    scaled_h = round(original_h * scale)
+    scaled_w = round(original_w * scale)
 
     # From A.PadIfNeeded (position="center")
     # This is the amount of padding added to each side
