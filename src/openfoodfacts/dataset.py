@@ -40,9 +40,24 @@ DATASET_FILE_NAMES = {
 }
 
 
+def _normalize_flavor(flavor: Flavor | str) -> Flavor:
+    if isinstance(flavor, Flavor):
+        return flavor
+    try:
+        return Flavor(flavor)
+    except ValueError:
+        pass
+    # Accept the member name as well as the value, e.g. "off_pro"
+    # in addition to "off-pro".
+    try:
+        return Flavor[flavor.replace("-", "_")]
+    except KeyError:
+        raise ValueError(f"Unknown flavor: {flavor}") from None
+
+
 def get_dataset(
-    flavor: Flavor = Flavor.off,
-    dataset_type: DatasetType = DatasetType.jsonl,
+    flavor: Flavor | str = Flavor.off,
+    dataset_type: DatasetType | str = DatasetType.jsonl,
     force_download: bool = False,
     download_newer: bool = False,
     cache_dir: Optional[Path] = None,
@@ -66,6 +81,10 @@ def get_dataset(
     :param obsolete: if True, download the obsolete dataset, defaults to False
     :return: the path of the dataset
     """
+    flavor = _normalize_flavor(flavor)
+    dataset_type = DatasetType(dataset_type)
+    if flavor not in DATASET_FILE_NAMES:
+        raise ValueError(f"No dataset available for flavor: {flavor.name}")
     cache_dir = DEFAULT_CACHE_DIR if cache_dir is None else cache_dir
     file_name = DATASET_FILE_NAMES[flavor][dataset_type]
     if obsolete:
@@ -85,8 +104,8 @@ def get_dataset(
 class ProductDataset:
     def __init__(
         self,
-        flavor: Flavor = Flavor.off,
-        dataset_type: DatasetType = DatasetType.jsonl,
+        flavor: Flavor | str = Flavor.off,
+        dataset_type: DatasetType | str = DatasetType.jsonl,
         dataset_path: Optional[Path] = None,
         obsolete: bool = False,
         **kwargs,
@@ -113,7 +132,12 @@ class ProductDataset:
         :param kwargs: additional arguments passed to `get_dataset` when
             downloading the dataset
         """
-        self.dataset_type = dataset_type
+        # dataset_type is ignored when dataset_path is provided (it is
+        # inferred from the file extension below), so only normalize it
+        # on the download path.
+        self.dataset_type = (
+            dataset_type if dataset_path is not None else DatasetType(dataset_type)
+        )
 
         if dataset_path is not None:
             self.dataset_path = dataset_path
