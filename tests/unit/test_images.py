@@ -1,11 +1,16 @@
 from typing import Optional
+from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 from openfoodfacts.images import (
+    AWS_S3_BASE_URL,
     convert_to_legacy_schema,
+    download_image,
     extract_barcode_from_url,
     extract_source_from_url,
+    generate_image_path,
     generate_image_url,
     generate_json_ocr_url,
 )
@@ -574,3 +579,108 @@ IMAGES_WITH_NEW_SCHEMA = {
 )
 def test_convert_to_legacy_schema(images, expected_result):
     assert convert_to_legacy_schema(images) == expected_result
+
+
+@pytest.mark.parametrize("exc_cls", [requests.Timeout, requests.ConnectionError])
+@pytest.mark.parametrize(
+    "image_input,expected_original_url",
+    [
+        (
+            "https://images.openfoodfacts.org/images/products/324/227/210/2359/4.jpg",
+            "https://images.openfoodfacts.org/images/products/324/227/210/2359/4.jpg",
+        ),
+        (
+            ("3242272102359", "4"),
+            "https://images.openfoodfacts.org/images/products/324/227/210/2359/4.jpg",
+        ),
+    ],
+)
+@pytest.mark.parametrize("error_raise", [True, False])
+def test_download_image_falls_back_when_cache_probe_raises(
+    exc_cls, image_input, expected_original_url, error_raise
+):
+    sentinel = object()
+    session = MagicMock(spec=requests.Session)
+    expected_cache_url = (
+        f"{AWS_S3_BASE_URL}{generate_image_path('3242272102359', '4')}"
+    )
+    with (
+        patch(
+            "openfoodfacts.images.requests.head",
+            side_effect=exc_cls("probe failed"),
+        ) as mock_head,
+        patch(
+            "openfoodfacts.images.get_image_from_url",
+            return_value=sentinel,
+        ) as mock_get,
+    ):
+        result = download_image(
+            image_input,
+            use_cache=True,
+            error_raise=error_raise,
+            session=session,
+            return_struct=True,
+        )
+
+    assert result is sentinel
+    mock_head.assert_called_once_with(expected_cache_url, timeout=5)
+    mock_get.assert_called_once_with(
+        expected_original_url,
+        error_raise=error_raise,
+        session=session,
+        return_struct=True,
+    )
+
+
+def test_download_image_uses_cache_on_200_and_misses_on_404():
+    image_input = ("3242272102359", "4")
+    expected_cache_url = f"{AWS_S3_BASE_URL}{generate_image_path(*image_input)}"
+    expected_original_url = generate_image_url(*image_input)
+
+    with (
+        patch(
+            "openfoodfacts.images.requests.head",
+            return_value=MagicMock(status_code=200),
+        ) as mock_head,
+        patch(
+            "openfoodfacts.images.get_image_from_url",
+            return_value="ok",
+        ) as mock_get,
+    ):
+        assert download_image(image_input, use_cache=True) == "ok"
+    mock_head.assert_called_once_with(expected_cache_url, timeout=5)
+    mock_get.assert_called_once_with(
+        expected_cache_url, error_raise=True, session=None, return_struct=False
+    )
+
+    with (
+        patch(
+            "openfoodfacts.images.requests.head",
+            return_value=MagicMock(status_code=404),
+        ) as mock_head,
+        patch(
+            "openfoodfacts.images.get_image_from_url",
+            return_value="ok",
+        ) as mock_get,
+    ):
+        assert download_image(image_input, use_cache=True) == "ok"
+    mock_head.assert_called_once_with(expected_cache_url, timeout=5)
+    mock_get.assert_called_once_with(
+        expected_original_url, error_raise=True, session=None, return_struct=False
+    )
+
+
+def test_download_image_skips_cache_probe_when_disabled():
+    url = "https://images.openfoodfacts.org/images/products/324/227/210/2359/4.jpg"
+    with (
+        patch("openfoodfacts.images.requests.head") as mock_head,
+        patch(
+            "openfoodfacts.images.get_image_from_url",
+            return_value="ok",
+        ) as mock_get,
+    ):
+        assert download_image(url, use_cache=False) == "ok"
+    mock_head.assert_not_called()
+    mock_get.assert_called_once_with(
+        url, error_raise=True, session=None, return_struct=False
+    )
