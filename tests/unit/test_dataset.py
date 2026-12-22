@@ -120,7 +120,7 @@ def test_dataset_accepts_string_flavor(tmp_path, monkeypatch, flavor, expected_u
     assert downloaded_urls == [expected_url]
 
 
-@pytest.mark.parametrize("flavor", [Flavor.off_pro, "off_pro", "off-pro"])
+@pytest.mark.parametrize("flavor", [Flavor.off_pro, "off-pro"])
 def test_dataset_rejects_flavor_without_dataset(tmp_path, flavor):
     with pytest.raises(ValueError, match="No dataset available for flavor: off_pro"):
         dataset.get_dataset(flavor=flavor, cache_dir=tmp_path)
@@ -128,10 +128,10 @@ def test_dataset_rejects_flavor_without_dataset(tmp_path, flavor):
 
 @pytest.mark.parametrize(
     "kwargs",
-    [{"flavor": "bogus"}, {"dataset_type": "bogus"}],
+    [{"flavor": "bogus"}, {"flavor": "off_pro"}, {"dataset_type": "bogus"}],
 )
 def test_dataset_rejects_unknown_flavor_and_dataset_type(tmp_path, kwargs):
-    with pytest.raises(ValueError, match="bogus"):
+    with pytest.raises(ValueError, match="bogus|off_pro"):
         dataset.get_dataset(cache_dir=tmp_path, **kwargs)
 
 

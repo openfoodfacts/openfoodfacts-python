@@ -40,21 +40,6 @@ DATASET_FILE_NAMES = {
 }
 
 
-def _normalize_flavor(flavor: Flavor | str) -> Flavor:
-    if isinstance(flavor, Flavor):
-        return flavor
-    try:
-        return Flavor(flavor)
-    except ValueError:
-        pass
-    # Accept the member name as well as the value, e.g. "off_pro"
-    # in addition to "off-pro".
-    try:
-        return Flavor[flavor.replace("-", "_")]
-    except KeyError:
-        raise ValueError(f"Unknown flavor: {flavor}") from None
-
-
 def get_dataset(
     flavor: Flavor | str = Flavor.off,
     dataset_type: DatasetType | str = DatasetType.jsonl,
@@ -81,7 +66,7 @@ def get_dataset(
     :param obsolete: if True, download the obsolete dataset, defaults to False
     :return: the path of the dataset
     """
-    flavor = _normalize_flavor(flavor)
+    flavor = Flavor(flavor)
     dataset_type = DatasetType(dataset_type)
     if flavor not in DATASET_FILE_NAMES:
         raise ValueError(f"No dataset available for flavor: {flavor.name}")
@@ -132,12 +117,7 @@ class ProductDataset:
         :param kwargs: additional arguments passed to `get_dataset` when
             downloading the dataset
         """
-        # dataset_type is ignored when dataset_path is provided (it is
-        # inferred from the file extension below), so only normalize it
-        # on the download path.
-        self.dataset_type = (
-            dataset_type if dataset_path is not None else DatasetType(dataset_type)
-        )
+        self.dataset_type = dataset_type
 
         if dataset_path is not None:
             self.dataset_path = dataset_path
@@ -152,8 +132,9 @@ class ProductDataset:
             else:
                 raise ValueError(f"Unknown dataset type: {full_suffix}")
         else:
+            self.dataset_type = DatasetType(dataset_type)
             self.dataset_path = get_dataset(
-                flavor, dataset_type, obsolete=obsolete, **kwargs
+                flavor, self.dataset_type, obsolete=obsolete, **kwargs
             )
 
     def __iter__(self):
