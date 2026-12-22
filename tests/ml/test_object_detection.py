@@ -8,6 +8,7 @@ from openfoodfacts.ml.object_detection import (
     ObjectDetectionRawResult,
     ObjectDetector,
     apply_nms,
+    reverse_bbox_transform,
 )
 
 
@@ -507,3 +508,17 @@ class TestApplyNMS:
         # Just verify they run without error and return valid shapes
         assert result_eta_1.shape[1] == 4
         assert result_eta_05.shape[1] == 4
+
+
+def test_reverse_bbox_transform_short_side_rounding():
+    image = np.zeros((332, 500, 3), dtype=np.uint8)
+    pixels = ObjectDetector("test", ["product"], image_size=640).preprocess(image)
+    y, x = np.where(pixels[0, 0] == 0)
+    box = [int(y.min()), int(x.min()), int(y.max() + 1), int(x.max() + 1)]
+
+    y_min, x_min, y_max, x_max = reverse_bbox_transform(box, image.shape[:2], 640)
+
+    assert y_min == pytest.approx(0.0)
+    assert x_min == pytest.approx(0.0)
+    assert x_max == pytest.approx(1.0)
+    assert y_max == pytest.approx(1.0, abs=1e-3)
