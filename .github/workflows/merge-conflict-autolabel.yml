@@ -1,8 +1,10 @@
 name: '💥 Auto-Label Merge Conflicts on PRs'
 on:
+  # So that PRs touching the same files as the push are updated
   push:
-    branches:
-      - develop
+  # So that the `dirtyLabel` is removed if conflicts are resolve
+  schedule:
+    - cron: '*/30 * * * *'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
