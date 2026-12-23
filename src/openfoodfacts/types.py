@@ -50,7 +50,7 @@ class Flavor(str, enum.Enum):
         """Get the `Flavor` associated with a `server_domain`."""
         subdomain, base_domain, tld = server_domain.rsplit(".", maxsplit=2)
 
-        if subdomain == "api.pro":
+        if subdomain == "pro" or subdomain.endswith(".pro"):
             if base_domain == "openfoodfacts":
                 return cls.off_pro
             raise ValueError("pro platform is only available for Open Food Facts")

@@ -33,6 +33,25 @@ class TestFlavor:
         ):
             Flavor.from_product_type("invalid")
 
+    @pytest.mark.parametrize(
+        "server_domain, expected",
+        [
+            ("world.pro.openfoodfacts.org", Flavor.off_pro),
+            ("api.pro.openfoodfacts.org", Flavor.off_pro),
+            ("pro.openfoodfacts.org", Flavor.off_pro),
+            ("world.openfoodfacts.org", Flavor.off),
+            ("world.openbeautyfacts.org", Flavor.obf),
+        ],
+    )
+    def test_get_from_server_domain(self, server_domain: str, expected: Flavor):
+        assert Flavor.get_from_server_domain(server_domain) == expected
+
+    def test_get_from_server_domain_pro_non_off_raises(self):
+        with pytest.raises(
+            ValueError, match="pro platform is only available for Open Food Facts"
+        ):
+            Flavor.get_from_server_domain("world.pro.openbeautyfacts.org")
+
 
 class TestTaxonomyType:
     def test_str(self):
