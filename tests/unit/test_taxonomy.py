@@ -298,8 +298,9 @@ class TestTaxonomy:
         assert taxonomy.is_child_of_any(item, candidates) is output
 
     def test_is_child_of_any_unknown_item(self):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError) as exc_info:
             label_taxonomy.is_child_of_any("unknown-id", set())
+        assert exc_info.value.args == ("unknown id in taxonomy: unknown-id",)
 
     @pytest.mark.parametrize(
         "taxonomy,item,candidates,output",
@@ -328,8 +329,9 @@ class TestTaxonomy:
         assert taxonomy.is_parent_of_any(item, candidates) is output
 
     def test_is_parent_of_any_unknown_item(self):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError) as exc_info:
             label_taxonomy.is_parent_of_any("unknown-id", set())
+        assert exc_info.value.args == ("unknown id in taxonomy: unknown-id",)
 
     @pytest.mark.parametrize(
         "taxonomy,item,output",
