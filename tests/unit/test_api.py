@@ -856,3 +856,19 @@ class TestRobotoffPredictLang:
             api.robotoff.predict_lang("bonjour")
             assert mock.last_request.headers["User-Agent"] == TEST_USER_AGENT
             assert mock.last_request.timeout == 7
+
+
+class TestAPIInit:
+    @pytest.mark.parametrize(
+        "flavor_input,expected_flavor",
+        [
+            ("off", openfoodfacts.Flavor.off),
+            ("off-pro", openfoodfacts.Flavor.off_pro),
+            ("off_pro", openfoodfacts.Flavor.off_pro),
+            (openfoodfacts.Flavor.off_pro, openfoodfacts.Flavor.off_pro),
+            (openfoodfacts.Flavor.off, openfoodfacts.Flavor.off),
+        ],
+    )
+    def test_init_flavor(self, flavor_input, expected_flavor):
+        api = openfoodfacts.API(user_agent=TEST_USER_AGENT, flavor=flavor_input)
+        assert api.api_config.flavor == expected_flavor
