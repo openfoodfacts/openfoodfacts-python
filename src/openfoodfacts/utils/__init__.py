@@ -398,6 +398,7 @@ def get_asset_from_url(
         requests.exceptions.ConnectionError,
         requests.exceptions.SSLError,
         requests.exceptions.Timeout,
+        requests.exceptions.TooManyRedirects,
     ) as e:
         error_message = "Cannot download %s"
         if error_raise:
