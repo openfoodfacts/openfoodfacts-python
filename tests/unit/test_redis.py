@@ -4,12 +4,13 @@ from typing import Optional, cast
 from unittest.mock import Mock, call
 
 import pytest
+from redis import Redis
+
 from openfoodfacts.redis import (
     ProductUpdateEvent,
     get_new_updates_multistream,
     get_processed_since,
 )
-from redis import Redis
 
 
 class TestRedisUpdate:
@@ -264,9 +265,7 @@ def test_get_processed_since_resets_cursor_for_ocr_stream():
     assert client.xrange.call_args_list[1] == call(
         "product_updates", min="(3000-0", count=100
     )
-    assert client.xrange.call_args_list[2] == call(
-        "ocr_ready", min="1000-0", count=100
-    )
+    assert client.xrange.call_args_list[2] == call("ocr_ready", min="1000-0", count=100)
 
 
 class DeterministicStreamClient:
