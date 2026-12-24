@@ -501,3 +501,45 @@ class TestTaxonomyFromUrl:
             )
             taxonomy = Taxonomy.from_url(url)
             assert len(taxonomy.nodes) == 1
+
+
+class TestTaxonomyToDict:
+    """to_dict() must not silently drop data that from_dict() loaded:
+    exporting a taxonomy and re-importing it should be lossless."""
+
+    DATA = {
+        "en:fruit": {"name": {"en": "Fruit"}, "parents": []},
+        "en:apple": {
+            "name": {"en": "Apple", "fr": "Pomme"},
+            "synonyms": {"en": ["Apples"], "fr": ["Pommes"]},
+            "parents": ["en:fruit"],
+            "wikidata": {"en": "Q89"},
+        },
+    }
+
+    def test_to_dict_preserves_synonyms_and_properties(self):
+        taxonomy = Taxonomy.from_dict(self.DATA)
+        exported = taxonomy.to_dict()
+        assert exported["en:apple"]["synonyms"] == {
+            "en": ["Apples"],
+            "fr": ["Pommes"],
+        }
+        assert exported["en:apple"]["wikidata"] == {"en": "Q89"}
+        assert exported["en:apple"]["parents"] == ["en:fruit"]
+
+    def test_round_trip_is_lossless(self):
+        taxonomy = Taxonomy.from_dict(self.DATA)
+        reimported = Taxonomy.from_dict(taxonomy.to_dict())
+        node = reimported["en:apple"]
+        assert node.synonyms == {"en": ["Apples"], "fr": ["Pommes"]}
+        assert node.properties == {"wikidata": {"en": "Q89"}}
+        assert [parent.id for parent in node.parents] == ["en:fruit"]
+        # Synonym tags must still resolve after the round trip
+        assert create_taxonomy_mapping(reimported) == create_taxonomy_mapping(taxonomy)
+
+    def test_node_without_synonyms_or_properties_unchanged(self):
+        taxonomy = Taxonomy.from_dict(self.DATA)
+        assert taxonomy.to_dict()["en:fruit"] == {
+            "name": {"en": "Fruit"},
+            "parents": [],
+        }
