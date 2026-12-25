@@ -67,3 +67,108 @@ def test_get_direction_vector_alpha_distance():
     alpha, distance = poly.get_direction_vector_alpha_distance()
     assert alpha == pytest.approx(4 / 3)
     assert distance == pytest.approx(5.0)
+
+
+def _make_word_data(text: str, x: int, detected_break: Optional[str] = None):
+    symbols: list = [{"text": char} for char in text]
+    if detected_break:
+        symbols[-1]["property"] = {"detectedBreak": {"type": detected_break}}
+    return {
+        "boundingBox": {
+            "vertices": [
+                {"x": x, "y": 0},
+                {"x": x + 10, "y": 0},
+                {"x": x + 10, "y": 10},
+                {"x": x, "y": 10},
+            ]
+        },
+        "symbols": symbols,
+    }
+
+
+def _make_ocr_result(blocks: list) -> OCRResult:
+    """Create an OCRResult from a list of blocks, each block being a list of
+    paragraphs, and each paragraph a list of words."""
+    return OCRResult(
+        {
+            "fullTextAnnotation": {
+                "text": "",
+                "pages": [
+                    {
+                        "width": 100,
+                        "height": 100,
+                        "blocks": [
+                            {
+                                "blockType": "TEXT",
+                                "paragraphs": [{"words": words} for words in block],
+                            }
+                            for block in blocks
+                        ],
+                    }
+                ],
+            }
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    "detected_break, expected_text",
+    [
+        # a space is inserted between paragraphs
+        (None, "sugar a salt milk end"),
+        # paragraphs already end with a line break, no space is inserted
+        ("LINE_BREAK", "sugar a salt milk  end"),
+    ],
+)
+def test_word_offsets_match_text(detected_break: Optional[str], expected_text: str):
+    ocr_result = _make_ocr_result(
+        [
+            [
+                [_make_word_data("sugar", 0, detected_break)],
+                [
+                    _make_word_data("a", 20, "SPACE"),
+                    _make_word_data("salt", 40, detected_break),
+                ],
+                [_make_word_data("milk", 60, detected_break)],
+            ],
+            [[_make_word_data("end", 80)]],
+        ]
+    )
+    text = ocr_result.get_full_text_contiguous()
+    assert text == expected_text
+
+    assert ocr_result.full_text_annotation is not None
+    for block in ocr_result.full_text_annotation.pages[0].blocks:
+        for word in block.get_words():
+            expected_word = word.text.replace("\n", " ")
+            assert text[word.start_idx : word.end_idx] == expected_word
+
+
+@pytest.mark.parametrize(
+    "match, expected_bounding_box",
+    [
+        # "%" must not be included
+        ("10", (0, 20, 10, 30)),
+        # last word of the text: used to raise a RuntimeError, as the end of the
+        # text was reached before the end offset
+        ("%", (0, 40, 10, 50)),
+    ],
+)
+def test_get_match_bounding_box_after_paragraph_separator(
+    match: str, expected_bounding_box: Tuple[int, int, int, int]
+):
+    ocr_result = _make_ocr_result(
+        [
+            [
+                [_make_word_data("sugar", 0)],
+                [_make_word_data("10", 20), _make_word_data("%", 40)],
+            ]
+        ]
+    )
+    text = ocr_result.get_full_text_contiguous()
+    assert text == "sugar 10%"
+    start_idx = text.index(match)
+    assert (
+        ocr_result.get_match_bounding_box(start_idx, start_idx + len(match))
+        == expected_bounding_box
+    )
