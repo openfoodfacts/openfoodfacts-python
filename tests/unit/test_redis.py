@@ -1,6 +1,7 @@
 import datetime
 import json
 from typing import Optional, cast
+from unittest.mock import MagicMock, call
 
 import pytest
 from redis import Redis
@@ -253,6 +254,8 @@ class RedisXreadClient:
 
     def xread(self, streams: dict, block: int, count: Optional[int] = None):
         assert set(streams.keys()) == {"product_updates", "ocr_ready"}
+        if self.call_count == 0:
+            assert streams == {"product_updates": "0-0", "ocr_ready": "0-0"}
         assert block == 0
         assert count == 100
         if self.call_count >= len(self.xread_return_values):
@@ -312,7 +315,7 @@ def test_get_new_updates_multistream():
     redis_client = cast(Redis, RedisXreadClient(return_values))
 
     # Call the function and iterate over the results
-    updates_iter = get_new_updates_multistream(redis_client)
+    updates_iter = get_new_updates_multistream(redis_client, min_id="0-0")
 
     product_update_result = next(updates_iter)
     assert product_update_result == ProductUpdateEvent(
@@ -333,3 +336,48 @@ def test_get_new_updates_multistream():
     assert ocr_ready_result.product_type == ocr_ready_event["product_type"]
     assert ocr_ready_result.image_id == ocr_ready_event["image_id"]
     assert ocr_ready_result.json_url == ocr_ready_event["json_url"]
+
+
+@pytest.mark.parametrize("min_id", ["$", None])
+@pytest.mark.parametrize("ocr_tail", [[], [("100-0", {})]])
+def test_live_reads_preserve_idle_stream_cursor(min_id, ocr_tail):
+    client = MagicMock(spec=Redis)
+    pipeline = client.pipeline.return_value
+    pipeline.execute.return_value = [[], ocr_tail]
+    reads = []
+    product = {
+        "flavor": "off",
+        "code": "123",
+        "user_id": "user",
+        "action": "updated",
+        "comment": "",
+        "product_type": "food",
+    }
+    ocr = {
+        "product_type": "food",
+        "code": "123",
+        "image_id": "1",
+        "json_url": "https://example.org/1.json",
+    }
+
+    def xread(streams, **kwargs):
+        reads.append(streams.copy())
+        if len(reads) == 1:
+            return [("products", [("200-0", product)])]
+        return [("ocr", [("300-0", ocr)])]
+
+    client.xread.side_effect = xread
+    events = get_new_updates_multistream(client, "products", "ocr", min_id=min_id)
+    assert next(events).id == "200-0"
+    assert next(events).id == "300-0"
+    start = "100-0" if ocr_tail else "0-0"
+    assert reads == [
+        {"products": "0-0", "ocr": start},
+        {"products": "200-0", "ocr": start},
+    ]
+    client.pipeline.assert_called_once_with(transaction=True)
+    assert pipeline.xrevrange.call_args_list == [
+        call("products", count=1),
+        call("ocr", count=1),
+    ]
+    pipeline.execute.assert_called_once()

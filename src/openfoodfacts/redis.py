@@ -217,10 +217,19 @@ def get_new_updates_multistream(
         min_id = f"{int(min_id.timestamp() * 1000)}-0"
 
     stream_names = [product_updates_stream_name, ocr_ready_stream_name]
-    # We start from the last ID
-    min_ids: dict[bytes | str | memoryview, int | bytes | str | memoryview] = {
-        stream_name: min_id for stream_name in stream_names
-    }
+    min_ids: dict[bytes | str | memoryview, int | bytes | str | memoryview]
+    if min_id == "$":
+        # Snapshot both tails together. Reusing "$" for an idle stream on
+        # the next XREAD would skip events received between reads.
+        pipeline = redis_client.pipeline(transaction=True)
+        for name in stream_names:
+            pipeline.xrevrange(name, count=1)
+        min_ids = {
+            name: tail[0][0] if tail else "0-0"
+            for name, tail in zip(stream_names, pipeline.execute(), strict=True)
+        }
+    else:
+        min_ids = {name: min_id for name in stream_names}
     while True:
         logger.debug(
             "Listening to new updates from streams %s (ID: %s)", stream_names, min_ids
