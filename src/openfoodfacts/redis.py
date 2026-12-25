@@ -197,8 +197,12 @@ def get_new_updates_multistream(
     min_id: str | datetime.datetime | None = "$",
     batch_size: int = 100,
 ) -> Iterator[ProductUpdateEvent | OCRReadyEvent]:
-    """Reads new updates from Redis Stream, starting from the moment this
-    function is called.
+    """Read updates from the product and OCR streams.
+
+    With ``min_id="$"`` or ``None``, the first iteration snapshots both stream
+    tails in a transaction. This requires XREVRANGE on both streams and
+    permission to run MULTI and EXEC in addition to XREAD. An explicit ID
+    or datetime skips the snapshot and starts both streams at that position.
 
     The function will block until new updates are available.
 
@@ -217,10 +221,19 @@ def get_new_updates_multistream(
         min_id = f"{int(min_id.timestamp() * 1000)}-0"
 
     stream_names = [product_updates_stream_name, ocr_ready_stream_name]
-    # We start from the last ID
-    min_ids: dict[bytes | str | memoryview, int | bytes | str | memoryview] = {
-        stream_name: min_id for stream_name in stream_names
-    }
+    min_ids: dict[bytes | str | memoryview, int | bytes | str | memoryview]
+    if min_id == "$":
+        # Snapshot both tails together. Reusing "$" for an idle stream on
+        # the next XREAD would skip events received between reads.
+        pipeline = redis_client.pipeline(transaction=True)
+        for name in stream_names:
+            pipeline.xrevrange(name, count=1)
+        min_ids = {
+            name: tail[0][0] if tail else "0-0"
+            for name, tail in zip(stream_names, pipeline.execute(), strict=True)
+        }
+    else:
+        min_ids = {name: min_id for name in stream_names}
     while True:
         logger.debug(
             "Listening to new updates from streams %s (ID: %s)", stream_names, min_ids
