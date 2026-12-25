@@ -197,8 +197,12 @@ def get_new_updates_multistream(
     min_id: str | datetime.datetime | None = "$",
     batch_size: int = 100,
 ) -> Iterator[ProductUpdateEvent | OCRReadyEvent]:
-    """Reads new updates from Redis Stream, starting from the moment this
-    function is called.
+    """Read updates from the product and OCR streams.
+
+    With ``min_id="$"`` or ``None``, the first iteration snapshots both stream
+    tails in a transaction. This requires XREVRANGE on both streams and
+    permission to run MULTI and EXEC in addition to XREAD. An explicit ID
+    or datetime skips the snapshot and starts both streams at that position.
 
     The function will block until new updates are available.
 
