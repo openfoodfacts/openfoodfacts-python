@@ -302,6 +302,7 @@ def fetch_etag(url: str, timeout: float = DEFAULT_HTTP_TIMEOUT) -> str:
     # if we don't add allow_redirects=True, redirections are not
     # done with HEAD requests, and we don't get the ETag
     r = http_session.head(url, allow_redirects=True, timeout=timeout)
+    r.raise_for_status()
     return r.headers.get("ETag", "").strip("'\"")
 
 

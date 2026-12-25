@@ -173,6 +173,34 @@ def test_fetch_etag_sends_default_timeout(requests_mock):
     assert seen.get("timeout") == DEFAULT_HTTP_TIMEOUT
 
 
+@pytest.mark.parametrize("status_code", [404, 503])
+@pytest.mark.parametrize("headers", [{}, {"ETag": '"etag123"'}])
+def test_fetch_etag_raises_on_http_error(requests_mock, status_code, headers):
+    url = "https://example.com/dataset.jsonl.gz"
+    requests_mock.head(url, status_code=status_code, headers=headers)
+
+    with pytest.raises(requests.exceptions.HTTPError):
+        fetch_etag(url)
+
+
+@pytest.mark.parametrize("headers", [{}, {"ETag": '"etag123"'}])
+def test_should_download_file_raises_on_http_error(requests_mock, tmp_path, headers):
+    url = "https://example.com/dataset.jsonl.gz"
+    filepath = tmp_path / "dataset.jsonl.gz"
+    filepath.write_bytes(b"cached dataset")
+
+    requests_mock.head(url, status_code=503, headers=headers)
+
+    with patch("openfoodfacts.utils.get_file_etag", return_value="etag123"):
+        with pytest.raises(requests.exceptions.HTTPError):
+            should_download_file(
+                url,
+                filepath,
+                force_download=False,
+                download_newer=True,
+            )
+
+
 def test_get_asset_from_url_without_session_uses_shared_session(requests_mock):
     """Without an explicit session, get_asset_from_url() must go through
     the shared http_session (SDK User-Agent) with the shared timeout"""
