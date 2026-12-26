@@ -54,6 +54,33 @@ the key "code" and its value, corresponding to the product that we
 want to update. Example:
 ```body = {'code': '3850334341389', 'product_name': 'Mlinci'}```
 
+### Upload an image for a product
+
+You can upload an image for a product using a local image file. Image uploads require authentication with a username and password.
+
+For testing, use the staging environment (`Environment.net`) first.
+
+```python
+from openfoodfacts import API, APIVersion, Environment
+
+api = API(
+    user_agent="<application name>",
+    username="<username>",
+    password="<password>",
+    version=APIVersion.v3,
+    environment=Environment.net,
+)
+
+response = api.product.upload_image(
+    "3017620422003",
+    image_path="product_image.jpg",
+)
+
+print(response.status_code)
+```
+
+Replace the credentials, product barcode, and image path with your own values.
+
 ### Perform ingredient analysis
 
 You can perform the ingredient analysis of a text in a given language using the API. Please note that ingredient analysis is costly, so prefer using the preprod server for this operation.
