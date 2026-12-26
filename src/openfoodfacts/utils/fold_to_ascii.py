@@ -408,7 +408,7 @@ codepoint_to_replacement = [
     (0x1D6E, "f"),
     (0x1D82, "f"),
     (0x1E1F, "f"),
-    (0x1E9B, "f"),
+    (0x1E9B, "s"),
     (0x24D5, "f"),
     (0xA77C, "f"),
     (0xFF46, "f"),
