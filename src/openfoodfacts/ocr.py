@@ -13,7 +13,7 @@ from typing import Callable, Dict, List, Optional, Tuple, Union
 import requests
 
 from .types import JSONType
-from .utils import _pillow_available, get_logger, http_session
+from .utils import _pillow_available, get_asset_from_url, get_logger, http_session
 
 if _pillow_available:
     from PIL import Image
@@ -1215,6 +1215,7 @@ def get_base64_from_image(
     :param session: the requests Session to use to download the image if
         `image` is a URL, optional (the default session is used if not set)
     :raises TypeError: if `image` is not a PIL Image, a Path object, or a URL
+    :raises AssetLoadingException: if `image` is a URL and it cannot be downloaded
     :return: the base64 representation of the image
     """
     if _pillow_available and isinstance(image, Image.Image):
@@ -1224,9 +1225,10 @@ def get_base64_from_image(
     elif isinstance(image, Path):
         image_bytes = image.read_bytes()
     elif isinstance(image, str):
-        if not session:
-            session = http_session
-        image_bytes = session.get(image).content
+        asset = get_asset_from_url(image, session=session)
+        # `response` is always set, as errors are raised by default
+        assert asset.response is not None
+        image_bytes = asset.response.content
     else:
         raise TypeError(f"Invalid type: {type(image)}")
 
