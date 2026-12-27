@@ -2,6 +2,25 @@ github_actions:
 - changed-files:
   - any-glob-to-any-file: '.github/**/*'
 
+DevOps:
+- changed-files:
+  - any-glob-to-any-file: '.github/workflows/**/*'
+  - any-glob-to-any-file: '.github/dependabot.yml'
+  - any-glob-to-any-file: '.pre-commit-config.yaml'
+  - any-glob-to-any-file: '.editorconfig'
+  - any-glob-to-any-file: '.flake8'
+  - any-glob-to-any-file: '.coveragerc'
+  - any-glob-to-any-file: 'release-please-config.json'
+  - any-glob-to-any-file: '.release-please-manifest.json'
+
+API:
+- changed-files:
+  - any-glob-to-any-file: 'src/openfoodfacts/api.py'
+  - any-glob-to-any-file: 'src/openfoodfacts/types.py'
+  - any-glob-to-any-file: 'tests/**/test_api.py'
+  - any-glob-to-any-file: 'tests/**/test_api_config.py'
+  - any-glob-to-any-file: 'tests/**/test_types.py'
+
 REDIS:
 - changed-files:
   - any-glob-to-any-file: 'src/openfoodfacts/redis.py'
@@ -21,6 +40,7 @@ Dataset:
 - changed-files:
   - any-glob-to-any-file: 'src/openfoodfacts/dataset.py'
   - any-glob-to-any-file: 'tests/**/test_dataset.py'
+  - any-glob-to-any-file: 'tests/unit/utils/test_download_file.py'
 
 Taxonomies:
 - changed-files:
@@ -31,6 +51,7 @@ Taxonomies:
 '🥗 ingredients':
 - changed-files:
   - any-glob-to-any-file: 'src/openfoodfacts/ingredients.py'
+  - any-glob-to-any-file: 'tests/**/test_ingredients.py'
 
 '🤖 Robotoff':
 - changed-files:
@@ -50,10 +71,12 @@ utils:
 '🐍 Python':
 - changed-files:
   - any-glob-to-any-file: '**/*.py'
+  - any-glob-to-any-file: 'src/openfoodfacts/py.typed'
 
 dependencies:
 - changed-files:
   - any-glob-to-any-file: 'uv.lock'
+  - any-glob-to-any-file: '.github/dependabot.yml'
 
 'python:uv':
 - changed-files:
