@@ -1,8 +1,17 @@
 from typing import Optional, Tuple
 
 import pytest
+import requests
+import requests_mock
 
-from openfoodfacts.ocr import BoundingPoly, OCRResult
+from openfoodfacts.ocr import (
+    DEFAULT_OCR_TIMEOUT,
+    BoundingPoly,
+    OCRResult,
+    OCRResultGenerationException,
+    run_ocr_on_image_batch,
+)
+from openfoodfacts.utils import DEFAULT_HTTP_TIMEOUT
 
 
 @pytest.mark.parametrize(
@@ -67,3 +76,42 @@ def test_get_direction_vector_alpha_distance():
     alpha, distance = poly.get_direction_vector_alpha_distance()
     assert alpha == pytest.approx(4 / 3)
     assert distance == pytest.approx(5.0)
+
+
+OCR_URL = "https://images.openfoodfacts.org/images/products/089/000/000/1202/1.json"
+VISION_URL = "https://vision.googleapis.com/v1/images:annotate"
+
+
+@pytest.mark.parametrize(
+    "kwargs, expected", [({}, DEFAULT_HTTP_TIMEOUT), ({"timeout": 3.5}, 3.5)]
+)
+def test_from_url_sends_timeout(kwargs, expected):
+    with requests_mock.mock() as mock:
+        mock.get(OCR_URL, json={"responses": [{}]})
+        assert OCRResult.from_url(OCR_URL, **kwargs) is not None
+
+    assert mock.last_request.timeout == expected
+
+
+def test_from_url_timeout_is_reported_like_other_http_errors():
+    with requests_mock.mock() as mock:
+        mock.get(OCR_URL, exc=requests.exceptions.ReadTimeout)
+
+        with pytest.raises(OCRResultGenerationException):
+            OCRResult.from_url(OCR_URL)
+
+        assert OCRResult.from_url(OCR_URL, error_raise=False) is None
+
+
+@pytest.mark.parametrize(
+    "kwargs, expected", [({}, DEFAULT_OCR_TIMEOUT), ({"timeout": 5.0}, 5.0)]
+)
+def test_run_ocr_on_image_batch_sends_timeout(tmp_path, kwargs, expected):
+    image_path = tmp_path / "image.jpg"
+    image_path.write_bytes(b"image")
+
+    with requests_mock.mock() as mock:
+        mock.post(VISION_URL, json={"responses": [{}]})
+        run_ocr_on_image_batch([image_path], api_key="key", **kwargs)
+
+    assert mock.last_request.timeout == expected

@@ -13,7 +13,12 @@ from typing import Callable, Dict, List, Optional, Tuple, Union
 import requests
 
 from .types import JSONType
-from .utils import _pillow_available, get_logger, http_session
+from .utils import (
+    DEFAULT_HTTP_TIMEOUT,
+    _pillow_available,
+    get_logger,
+    http_session,
+)
 
 if _pillow_available:
     from PIL import Image
@@ -23,6 +28,11 @@ if _pillow_available:
 
 
 logger = get_logger(__name__)
+
+# Default timeout (in seconds) for Google Cloud Vision requests. It is longer
+# than `DEFAULT_HTTP_TIMEOUT` because the API only answers once all the images
+# of the batch have been processed.
+DEFAULT_OCR_TIMEOUT = 60.0
 
 
 class OCRParsingException(Exception):
@@ -305,6 +315,7 @@ class OCRResult:
         session: Optional[requests.Session] = None,
         error_raise: bool = True,
         warning_missing: bool = True,
+        timeout: float = DEFAULT_HTTP_TIMEOUT,
     ) -> Optional["OCRResult"]:
         """Generate an OCRResult from the URL of an OCR JSON.
 
@@ -315,13 +326,15 @@ class OCRResult:
             an error occured during download or analysis, defaults to True
         :param warning_missing: if True, log a warning if a non HTTP 200 status
             code is returned when fetching the OCR URL, defaults to True
+        :param timeout: the request timeout in seconds, defaults to
+            `DEFAULT_HTTP_TIMEOUT`
         :return: if `error_raise` is True, always return an OCRResult (or
             raise an error). Otherwise return the OCRResult or None if an
             error occured.
         """
         session = http_session if session is None else session
         try:
-            r = session.get(ocr_url)
+            r = session.get(ocr_url, timeout=timeout)
         except requests.exceptions.RequestException as e:
             error_message = "HTTP Error when fetching OCR URL"
             if error_raise:
@@ -1248,6 +1261,7 @@ def run_ocr_on_image_batch(
     api_key: str,
     features: Optional[list[OCRFeature]] = None,
     session: Optional[requests.Session] = None,
+    timeout: float = DEFAULT_OCR_TIMEOUT,
 ) -> requests.Response:
     """Run Google Cloud Vision OCR on a batch of images.
 
@@ -1259,6 +1273,8 @@ def run_ocr_on_image_batch(
     :param session: the requests Session to use to download the images if
         `images` contains URLs, optional (the default session is used if not
         set)
+    :param timeout: the timeout in seconds of the Google Cloud Vision request,
+        defaults to `DEFAULT_OCR_TIMEOUT`
     :return: the requests Response object
     """
     if session is None:
@@ -1281,5 +1297,6 @@ def run_ocr_on_image_batch(
                 for base64_image in base64_images
             ]
         },
+        timeout=timeout,
     )
     return r
