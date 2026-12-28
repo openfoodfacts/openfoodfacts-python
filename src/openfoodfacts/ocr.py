@@ -989,11 +989,12 @@ class BoundingPoly:
 
     def get_direction_vector_alpha_distance(self) -> Tuple[float, float]:
         left_point, right_point = self.get_direction_vector()
-        alpha = (right_point[1] - left_point[1]) / (right_point[0] - left_point[0])
-        distance = math.hypot(
-            right_point[0] - left_point[0],
-            right_point[1] - left_point[1],
+        dx = right_point[0] - left_point[0]
+        dy = right_point[1] - left_point[1]
+        alpha = (
+            (math.copysign(math.inf, dy) if dy != 0 else 0.0) if dx == 0 else dy / dx
         )
+        distance = math.hypot(dx, dy)
         return alpha, distance
 
     def detect_orientation(self) -> ImageOrientation:

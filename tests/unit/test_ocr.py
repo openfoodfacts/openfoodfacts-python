@@ -67,3 +67,35 @@ def test_get_direction_vector_alpha_distance():
     alpha, distance = poly.get_direction_vector_alpha_distance()
     assert alpha == pytest.approx(4 / 3)
     assert distance == pytest.approx(5.0)
+
+
+@pytest.mark.parametrize(
+    "vertices, expected_alpha, expected_distance",
+    [
+        # vertical down: left=(2.5, 0), right=(2.5, 10) -> dx=0, dy=10
+        (
+            [{"x": 5, "y": 0}, {"x": 5, "y": 10}, {"x": 0, "y": 10}, {"x": 0, "y": 0}],
+            float("inf"),
+            10.0,
+        ),
+        # vertical up: left=(2.5, 10), right=(2.5, 0) -> dx=0, dy=-10
+        (
+            [{"x": 0, "y": 10}, {"x": 0, "y": 0}, {"x": 5, "y": 0}, {"x": 5, "y": 10}],
+            float("-inf"),
+            10.0,
+        ),
+        # degenerate zero-length vector: dx=0, dy=0
+        (
+            [{"x": 2, "y": 3}, {"x": 2, "y": 3}, {"x": 2, "y": 3}, {"x": 2, "y": 3}],
+            0.0,
+            0.0,
+        ),
+    ],
+)
+def test_get_direction_vector_alpha_distance_vertical_and_zero(
+    vertices, expected_alpha, expected_distance
+):
+    poly = BoundingPoly({"vertices": vertices})
+    alpha, distance = poly.get_direction_vector_alpha_distance()
+    assert alpha == expected_alpha
+    assert distance == pytest.approx(expected_distance)
