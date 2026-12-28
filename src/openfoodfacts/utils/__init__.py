@@ -320,8 +320,8 @@ def should_download_file(
         cached, defaults to False
     :param download_newer: if True, download the dataset if a more recent
         version compared to the cached version is available (based on file
-        Etag). This parameter if ignored if force_download is True, defaults
-        to False.
+        ETag). If the server returns no usable ETag, download again because
+        freshness cannot be checked. Ignored if force_download is True.
     :param timeout: the request timeout in seconds used for the Etag
         check, defaults to `DEFAULT_HTTP_TIMEOUT`
     :return: True if the file should be downloaded again, False otherwise
@@ -335,7 +335,7 @@ def should_download_file(
             # Check if the file is up to date
             cached_etag = get_file_etag(filepath)
             current_etag = fetch_etag(url, timeout=timeout)
-            return cached_etag != current_etag
+            return not current_etag or cached_etag != current_etag
         else:
             # The file exists, no need to download it again
             return False
