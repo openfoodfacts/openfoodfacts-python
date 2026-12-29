@@ -30,6 +30,7 @@ def test_downloaded_jsonl_dataset_accepts_string_and_enum(
     "extension, dataset_type, content",
     [
         ("csv", DatasetType.csv, "code\tproduct_name\n123\tExample\n"),
+        ("csv", DatasetType.csv, "\ufeffcode\tproduct_name\n123\tExample\n"),
         ("jsonl", DatasetType.jsonl, '{"code": "123", "product_name": "Example"}\n'),
     ],
 )
