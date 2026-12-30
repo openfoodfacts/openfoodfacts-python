@@ -246,6 +246,63 @@ def test_get_processed_since():
     )
 
 
+class RedisXrangeStreamClient:
+    """A fake client that honours ``min``, as a Redis stream does."""
+
+    def __init__(self, streams: dict[str, list[tuple[str, dict]]]):
+        self.streams = streams
+        self.calls: list[tuple[str, str]] = []
+
+    def xrange(
+        self, name: str, min: str = "-", max: str = "+", count: Optional[int] = None
+    ):
+        self.calls.append((name, min))
+        exclusive = min.startswith("(")
+        bound = min[1:] if exclusive else min
+        entries = [
+            (entry_id, values)
+            for entry_id, values in self.streams.get(name, [])
+            if (entry_id > bound if exclusive else entry_id >= bound)
+        ]
+        return entries[: count or len(entries)]
+
+
+def test_get_processed_since_reads_each_stream_from_the_requested_id():
+    """Each stream has its own IDs, so draining the product update stream
+    must not move the starting point of the OCR ready stream: an OCR event
+    older than the last product update is still newer than min_id."""
+    product_update = (
+        "1629878400500-0",
+        {
+            "code": "2",
+            "flavor": "off",
+            "user_id": "user1",
+            "action": "updated",
+            "comment": "comment",
+            "product_type": "food",
+        },
+    )
+    ocr_ready = (
+        "1629878400100-0",
+        {
+            "code": "3",
+            "product_type": "food",
+            "image_id": "1",
+            "json_url": "https://images.openfoodfacts.org/images/products/3/1.json",
+        },
+    )
+    client = RedisXrangeStreamClient(
+        {"product_updates": [product_update], "ocr_ready": [ocr_ready]}
+    )
+    results = list(get_processed_since(cast(Redis, client), min_id="1629878400000-0"))
+
+    assert [(event.stream, event.id) for event in results] == [
+        ("product_updates", product_update[0]),
+        ("ocr_ready", ocr_ready[0]),
+    ]
+    assert ("ocr_ready", "1629878400000-0") in client.calls
+
+
 class RedisXreadClient:
     def __init__(self, xread_return_values: list):
         self.xread_return_values = xread_return_values

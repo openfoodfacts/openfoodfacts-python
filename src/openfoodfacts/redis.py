@@ -146,21 +146,28 @@ def get_processed_since(
         product_updates_stream_name,
         ocr_ready_stream_name,
     ):
+        # Each stream has its own IDs, so each one starts again from the ID
+        # the caller asked for. Carrying the cursor over from the previous
+        # stream skipped every event in this one older than the last event
+        # of the previous one.
+        stream_min_id = min_id
         while True:
             logger.debug(
                 "Fetching batch from Redis, stream %s, min_id %s, count %d",
                 stream_name,
-                min_id,
+                stream_min_id,
                 batch_size,
             )
-            batch = redis_client.xrange(stream_name, min=min_id, count=batch_size)
+            batch = redis_client.xrange(
+                stream_name, min=stream_min_id, count=batch_size
+            )
             if not batch:
                 # We reached the end of the stream
                 break
 
             batch = cast(list[tuple[str, dict]], batch)
-            # We update the min_id to the last ID of the batch
-            min_id = f"({batch[-1][0]}"
+            # We update the cursor to the last ID of the batch
+            stream_min_id = f"({batch[-1][0]}"
             for timestamp_id, item in batch:
                 # Get the timestamp from the ID
                 timestamp = int(timestamp_id.split("-")[0])
