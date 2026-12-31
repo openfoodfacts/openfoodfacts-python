@@ -1056,4 +1056,4 @@ def parse_ingredients(text: str, lang: str, api_config: APIConfig) -> list[JSONT
     if response_data.get("status") != "success":
         raise RuntimeError(f"Unable to parse ingredients: {response_data}")
 
-    return response_data["product"]["ingredients"]
+    return response_data["product"].get("ingredients", [])
