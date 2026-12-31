@@ -213,6 +213,9 @@ class OCRResult:
             raise OCRParsingException("Empty OCR response")
 
         response = responses[0]
+        if not isinstance(response, dict):
+            raise OCRParsingException("Dict expected for first OCR response")
+
         if "error" in response:
             raise OCRParsingException(f"Error in OCR response: {response['error']}")
 

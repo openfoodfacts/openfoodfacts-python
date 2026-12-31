@@ -2,7 +2,7 @@ from typing import Optional, Tuple
 
 import pytest
 
-from openfoodfacts.ocr import BoundingPoly, OCRResult
+from openfoodfacts.ocr import BoundingPoly, OCRParsingException, OCRResult
 
 
 @pytest.mark.parametrize(
@@ -67,3 +67,14 @@ def test_get_direction_vector_alpha_distance():
     alpha, distance = poly.get_direction_vector_alpha_distance()
     assert alpha == pytest.approx(4 / 3)
     assert distance == pytest.approx(5.0)
+
+
+@pytest.mark.parametrize("invalid_response", [None, "invalid", 123, []])
+def test_ocr_result_from_json_invalid_first_response(invalid_response):
+    with pytest.raises(OCRParsingException, match="Dict expected"):
+        OCRResult.from_json({"responses": [invalid_response]})
+
+
+def test_ocr_result_from_json_valid_empty_dict():
+    result = OCRResult.from_json({"responses": [{}]})
+    assert isinstance(result, OCRResult)
