@@ -583,7 +583,7 @@ class ProductResource:
     ):
         """Search products using a textual query.
 
-        .. deprecated:: 5.4.1
+        .. deprecated:: 5.5.0
             The underlying /cgi/search.pl endpoint now requires authentication.
             Use :meth:`search` instead, for Open Food Facts only.
 
