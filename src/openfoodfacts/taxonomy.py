@@ -308,7 +308,7 @@ class Taxonomy:
 
         if node is None:
             if raises:
-                raise ValueError("unknown id in taxonomy: %s", node)
+                raise ValueError(f"unknown id in taxonomy: {item}")
             else:
                 return False
 
@@ -338,7 +338,7 @@ class Taxonomy:
 
         if node is None:
             if raises:
-                raise ValueError("unknown id in taxonomy: %s", node)
+                raise ValueError(f"unknown id in taxonomy: {item}")
             else:
                 return False
 
