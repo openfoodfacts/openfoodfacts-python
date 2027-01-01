@@ -286,7 +286,13 @@ def get_file_etag(dataset_path: Path) -> Optional[str]:
     metadata_path = _sanitize_file_path(dataset_path, ".json")
 
     if metadata_path.is_file():
-        return json.loads(metadata_path.read_text())["etag"]
+        try:
+            return json.loads(metadata_path.read_text())["etag"]
+        except (json.JSONDecodeError, KeyError, TypeError):
+            # A corrupt metadata file (truncated JSON, missing "etag", or a
+            # non-object value) is treated as a missing cache: the caller
+            # re-downloads the dataset instead of crashing
+            return None
 
     return None
 
