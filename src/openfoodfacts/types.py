@@ -50,7 +50,7 @@ class Flavor(str, enum.Enum):
         """Get the `Flavor` associated with a `server_domain`."""
         subdomain, base_domain, tld = server_domain.rsplit(".", maxsplit=2)
 
-        if subdomain == "api.pro":
+        if subdomain == "pro" or subdomain.endswith(".pro"):
             if base_domain == "openfoodfacts":
                 return cls.off_pro
             raise ValueError("pro platform is only available for Open Food Facts")
@@ -906,6 +906,14 @@ class APIConfig(BaseModel):
     def check_user_agent(self):
         if not isinstance(self.user_agent, str) or not self.user_agent.strip():
             raise ValueError("User agent must be a string and cannot be empty.")
+        self.user_agent = self.user_agent.strip()
+        try:
+            self.user_agent.encode("latin-1")
+        except UnicodeEncodeError:
+            raise ValueError(
+                "User agent cannot contain characters that cannot be encoded "
+                "as Latin-1, as it is sent as an HTTP header."
+            ) from None
         return self
 
 
@@ -1001,7 +1009,7 @@ class NutritionV3NutrientAggregated(BaseModel):
     unit: str = Field(description="Normalized unit", examples=["g", "kJ", "kcal", "%"])
     modifier: str | None = None
     source: str = Field(examples=["packaging", "manufacturer", "estimate", "usda"])
-    source_per: Literal["serving", "100g", "100ml", "1kg"]
+    source_per: Literal["serving", "100g", "100ml", "1kg", "1l"]
     source_index: int
 
 
@@ -1032,7 +1040,7 @@ class NutritionV3AggregatedSet(BaseModel):
 
 class NutritionV3InputSet(BaseModel):
     preparation: Literal["as_sold", "prepared"]
-    per: Literal["serving", "100g", "100ml", "1kg"]
+    per: Literal["serving", "100g", "100ml", "1kg", "1l"]
     source: str = Field(
         examples=["packaging", "manufacturer", "database-usda", "estimate"]
     )

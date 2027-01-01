@@ -40,8 +40,10 @@ api.product.get(code)
 ### Perform text search
 
 ```python
-results = api.product.text_search("pizza")
+results = api.product.search("pizza")
 ```
+
+> Note: `search()` only searches Open Food Facts and ignores the `flavor` and `country` settings. Results are under `hits`, not `products`.
 
 ### Create a new product or update an existing one
 

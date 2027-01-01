@@ -1,4 +1,5 @@
 from io import BytesIO
+from unittest import mock
 from unittest.mock import Mock
 
 import pytest
@@ -6,7 +7,7 @@ import requests
 import requests_mock
 
 from openfoodfacts import utils
-from openfoodfacts.utils import download_file
+from openfoodfacts.utils import DEFAULT_HTTP_TIMEOUT, download_file, http_session
 
 URL = "https://static.openfoodfacts.org/data/dataset.jsonl.gz"
 
@@ -78,3 +79,69 @@ def test_download_file_creates_temporary_parent(tmp_path):
         download_file(URL, output_path, tmp_dir=temporary_parent)
     assert output_path.read_bytes() == b"dataset"
     assert list(temporary_parent.iterdir()) == []
+
+
+def test_download_file_sends_default_timeout(tmp_path):
+    """download_file() must bound a stalled download with a timeout"""
+    output_path = tmp_path / "dataset.jsonl.gz"
+    seen = {}
+    real_get = http_session.get
+
+    def _recording_get(*args, **kwargs):
+        seen.update(kwargs)
+        return real_get(*args, **kwargs)
+
+    with requests_mock.mock() as m:
+        m.get(URL, text="data", headers={"Content-Length": "4"})
+        with mock.patch.object(http_session, "get", side_effect=_recording_get):
+            download_file(URL, output_path, tmp_dir=tmp_path)
+    assert seen.get("timeout") == DEFAULT_HTTP_TIMEOUT
+    assert output_path.exists()
+
+
+def test_download_file_sends_custom_timeout(tmp_path):
+    """download_file() must honour an explicit timeout value"""
+    output_path = tmp_path / "dataset.jsonl.gz"
+    seen = {}
+    real_get = http_session.get
+
+    def _recording_get(*args, **kwargs):
+        seen.update(kwargs)
+        return real_get(*args, **kwargs)
+
+    with requests_mock.mock() as m:
+        m.get(URL, text="data", headers={"Content-Length": "4"})
+        with mock.patch.object(http_session, "get", side_effect=_recording_get):
+            download_file(URL, output_path, tmp_dir=tmp_path, timeout=42.0)
+    assert seen.get("timeout") == 42.0
+    assert output_path.exists()
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        '{"etag": "abc", "created',  # truncated JSON
+        '{"created_at": 1}',  # valid JSON, no "etag" key
+        "[1, 2, 3]",  # valid JSON, not an object
+    ],
+)
+def test_get_file_etag_returns_none_for_corrupt_metadata(tmp_path, metadata):
+    """get_file_etag() must treat a corrupt metadata file as a missing cache"""
+    dataset_path = tmp_path / "dataset.jsonl.gz"
+    dataset_path.write_bytes(b"cached dataset")
+    (tmp_path / "dataset_jsonl_gz.json").write_text(metadata)
+    assert utils.get_file_etag(dataset_path) is None
+
+
+def test_should_download_file_with_corrupt_metadata(tmp_path, monkeypatch):
+    """should_download_file() must re-download on corrupt metadata"""
+    dataset_path = tmp_path / "dataset.jsonl.gz"
+    dataset_path.write_bytes(b"cached dataset")
+    (tmp_path / "dataset_jsonl_gz.json").write_text('{"etag": "abc", "created')
+    monkeypatch.setattr(utils, "fetch_etag", lambda *args, **kwargs: "remote-etag")
+    assert (
+        utils.should_download_file(
+            "https://example.org/d.jsonl.gz", dataset_path, False, True
+        )
+        is True
+    )

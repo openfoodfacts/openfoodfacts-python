@@ -474,6 +474,7 @@ class OCRFullTextAnnotation:
         :return: the list of Word(s) found (it can be empty)
         """
         selected = []
+        partial_match = True
         for page in self.pages:
             words, partial_match = page.get_words_from_indices(start_idx, end_idx)
             selected += words
@@ -590,6 +591,7 @@ class TextAnnotationPage:
             we reached the end of the page with reaching `end_idx`
         """
         selected = []
+        remaining = True
         for block in self.blocks:
             words, remaining = block.get_words_from_indices(start_idx, end_idx)
             selected += words
@@ -700,6 +702,7 @@ class Block:
             we reached the end of the block with reaching `end_idx`
         """
         selected = []
+        remaining = True
         for paragraph in self.paragraphs:
             words, remaining = paragraph.get_words_from_indices(start_idx, end_idx)
             selected += words
@@ -990,9 +993,9 @@ class BoundingPoly:
     def get_direction_vector_alpha_distance(self) -> Tuple[float, float]:
         left_point, right_point = self.get_direction_vector()
         alpha = (right_point[1] - left_point[1]) / (right_point[0] - left_point[0])
-        distance = math.sqrt(
-            (left_point[0] - right_point[0]) ** 2
-            + (left_point[0] - right_point[0]) ** 2
+        distance = math.hypot(
+            right_point[0] - left_point[0],
+            right_point[1] - left_point[1],
         )
         return alpha, distance
 

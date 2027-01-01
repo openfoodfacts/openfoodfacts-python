@@ -19,3 +19,11 @@ class TestAPIConfig(unittest.TestCase):
         with self.assertRaises(pydantic_core.ValidationError) as ctx:
             openfoodfacts.APIConfig(user_agent="")
             self.assertTrue("cannot be empty" in ctx.exception)
+
+    def test_non_latin1_user_agent(self):
+        with self.assertRaises(pydantic_core.ValidationError):
+            openfoodfacts.APIConfig(user_agent="MyApp/1.0 食")
+
+    def test_user_agent_is_stripped(self):
+        config = openfoodfacts.APIConfig(user_agent="  Valid User Agent  ")
+        assert config.user_agent == "Valid User Agent"

@@ -583,12 +583,29 @@ class ProductResource:
     ):
         """Search products using a textual query.
 
+        .. deprecated:: 5.5.0
+            The underlying /cgi/search.pl endpoint now requires authentication.
+            Use :meth:`search` instead, for Open Food Facts only.
+
+            Differences from text_search():
+
+            - search() ignores the API's flavor and country settings.
+            - Results are under "hits", not "products".
+            - The default page size is 24.
+
         :param query: the search query
         :param page: requested page (starts at 1), defaults to 1
         :param page_size: number of items per page, defaults to 20
         :param sort_by: result sorting key, defaults to None (no sorting)
         :return: the search results
         """
+        warnings.warn(
+            "text_search() is deprecated. For Open Food Facts, use "
+            "api.product.search() instead; it ignores flavor and country "
+            "and returns results under 'hits'.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         # We force usage of v2 of API
         params = {
             "search_terms": query,
@@ -774,6 +791,7 @@ class ProductResource:
             r = http_session.patch(
                 url,
                 auth=get_http_auth(self.api_config.environment),
+                headers={"User-Agent": self.api_config.user_agent},
                 json={
                     "fields": "ingredients",
                     "lc": lang,
@@ -800,10 +818,7 @@ class ProductResource:
                 f"{r.status_code}, {r.text}"
             )
 
-        response_data = r.json()
-
-        if response_data.get("status") != "success":
-            raise RuntimeError(f"Unable to parse ingredients: {response_data}")
+        response_data = _parse_ingredients_response(r)
 
         return response_data["product"].get("ingredients", [])
 
@@ -959,10 +974,16 @@ class API:
         if isinstance(version, APIVersion):
             version = version.value
 
+        if not isinstance(flavor, Flavor):
+            try:
+                flavor = Flavor(flavor)
+            except ValueError:
+                flavor = Flavor[flavor]
+
         self.api_config = APIConfig(
             user_agent=user_agent,
             country=country,
-            flavor=Flavor[flavor],
+            flavor=flavor,
             version=version,
             environment=Environment[environment],
             username=username,
@@ -978,6 +999,27 @@ class API:
         self.folksonomy = FolksonomyResource(self.api_config)
         self.robotoff = RobotoffResource(self.api_config)
         self.nutripatrol = NutriPatrolResource(self.api_config)
+
+
+def _parse_ingredients_response(r: requests.Response) -> dict:
+    """Decode a parse_ingredients response, raising RuntimeError on failure.
+
+    Both parse_ingredients implementations promise a RuntimeError when
+    parsing fails, so an invalid JSON body (e.g. an HTML error page
+    behind a 200 status) is wrapped instead of leaking JSONDecodeError.
+    """
+    try:
+        response_data = r.json()
+    except ValueError as e:
+        raise RuntimeError(
+            "Unable to parse ingredients: invalid JSON response: "
+            f"{r.status_code}, {r.text[:200]}"
+        ) from e
+
+    if response_data.get("status") != "success":
+        raise RuntimeError(f"Unable to parse ingredients: {response_data}")
+
+    return response_data
 
 
 def parse_ingredients(text: str, lang: str, api_config: APIConfig) -> list[JSONType]:
@@ -1023,6 +1065,7 @@ def parse_ingredients(text: str, lang: str, api_config: APIConfig) -> list[JSONT
         r = http_session.patch(
             url,
             auth=get_http_auth(api_config.environment),
+            headers={"User-Agent": api_config.user_agent},
             json={
                 "fields": "ingredients",
                 "lc": lang,
@@ -1049,9 +1092,6 @@ def parse_ingredients(text: str, lang: str, api_config: APIConfig) -> list[JSONT
             f"{r.status_code}, {r.text}"
         )
 
-    response_data = r.json()
+    response_data = _parse_ingredients_response(r)
 
-    if response_data.get("status") != "success":
-        raise RuntimeError(f"Unable to parse ingredients: {response_data}")
-
-    return response_data["product"]["ingredients"]
+    return response_data["product"].get("ingredients", [])
