@@ -485,8 +485,8 @@ def get_taxonomy(
         cached, defaults to False
     :param download_newer: if True, download the taxonomy if a more recent
         version compared to the cached version is available (based on file
-        Etag). This parameter if ignored if force_download is True, defaults
-        to False.
+        ETag), or download again if the server returns no usable ETag.
+        Ignored if force_download is True; defaults to False.
     :param cache_dir: the cache directory to use, defaults to
         ~/.cache/openfoodfacts/taxonomy
     :param tmp_dir: the temporary directory to use for downloads, defaults to

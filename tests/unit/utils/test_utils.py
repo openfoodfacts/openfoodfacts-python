@@ -1,4 +1,5 @@
 import io
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -169,6 +170,25 @@ def test_should_download_file():
             is False
         )
         mock_fetch_etag.assert_called_once_with(url, timeout=30.0)
+
+
+@pytest.mark.parametrize("stored_etag", ["", "previous-etag", None])
+@pytest.mark.parametrize("headers", [{}, {"ETag": ""}])
+def test_should_download_file_without_usable_etag(
+    tmp_path, requests_mock, stored_etag, headers
+):
+    url = "https://example.com/file"
+    filepath = tmp_path / "dataset.jsonl.gz"
+    filepath.touch()
+    if stored_etag is not None:
+        (tmp_path / "dataset_jsonl_gz.json").write_text(
+            json.dumps({"etag": stored_etag}), encoding="utf-8"
+        )
+    requests_mock.head(url, headers=headers)
+
+    assert should_download_file(
+        url, filepath, force_download=False, download_newer=True
+    )
 
 
 def test_fetch_etag_sends_default_timeout(requests_mock):
