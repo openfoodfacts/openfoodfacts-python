@@ -41,8 +41,8 @@ DATASET_FILE_NAMES = {
 
 
 def get_dataset(
-    flavor: Flavor = Flavor.off,
-    dataset_type: DatasetType = DatasetType.jsonl,
+    flavor: Flavor | str = Flavor.off,
+    dataset_type: DatasetType | str = DatasetType.jsonl,
     force_download: bool = False,
     download_newer: bool = False,
     cache_dir: Optional[Path] = None,
@@ -66,6 +66,10 @@ def get_dataset(
     :param obsolete: if True, download the obsolete dataset, defaults to False
     :return: the path of the dataset
     """
+    flavor = Flavor(flavor)
+    dataset_type = DatasetType(dataset_type)
+    if flavor not in DATASET_FILE_NAMES:
+        raise ValueError(f"No dataset available for flavor: {flavor.name}")
     cache_dir = DEFAULT_CACHE_DIR if cache_dir is None else cache_dir
     file_name = DATASET_FILE_NAMES[flavor][dataset_type]
     if obsolete:
@@ -85,8 +89,8 @@ def get_dataset(
 class ProductDataset:
     def __init__(
         self,
-        flavor: Flavor = Flavor.off,
-        dataset_type: DatasetType = DatasetType.jsonl,
+        flavor: Flavor | str = Flavor.off,
+        dataset_type: DatasetType | str = DatasetType.jsonl,
         dataset_path: Optional[Path] = None,
         obsolete: bool = False,
         **kwargs,
@@ -128,8 +132,9 @@ class ProductDataset:
             else:
                 raise ValueError(f"Unknown dataset type: {full_suffix}")
         else:
+            self.dataset_type = DatasetType(dataset_type)
             self.dataset_path = get_dataset(
-                flavor, dataset_type, obsolete=obsolete, **kwargs
+                flavor, self.dataset_type, obsolete=obsolete, **kwargs
             )
 
     def __iter__(self):
