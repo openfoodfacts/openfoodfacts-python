@@ -13,6 +13,7 @@ from openfoodfacts.taxonomy import (
     get_taxonomy,
     map_to_canonical_id,
 )
+from openfoodfacts.types import Flavor
 
 label_taxonomy = get_taxonomy("label")
 category_taxonomy = get_taxonomy("category")
@@ -476,6 +477,7 @@ def test_cycle_does_not_revisit_nodes():
     assert first.is_child_of(third)
     assert not first.is_child_of(make_node("unrelated"))
 
+
 class TestTaxonomyFromUrl:
     """from_url must fail loudly on HTTP errors instead of letting r.json()
     raise a confusing JSONDecodeError on the error-page body."""
@@ -545,3 +547,13 @@ class TestTaxonomyToDict:
             "name": {"en": "Fruit"},
             "parents": [],
         }
+
+
+@pytest.mark.parametrize("flavor", ["obf", Flavor.obf])
+def test_flavor_can_be_string_or_enum(flavor, tmp_path, requests_mock):
+    url = "https://static.openbeautyfacts.org/data/taxonomies/categories.full.json"
+    requests_mock.get(url, json={})
+
+    assert isinstance(get_taxonomy("category", flavor, cache_dir=tmp_path), Taxonomy)
+    assert (tmp_path / "obf-category.json").exists()
+    assert isinstance(Taxonomy.from_type("category", flavor), Taxonomy)
