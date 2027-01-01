@@ -367,9 +367,43 @@ class TestProducts:
         code = "1223435"
         with pytest.raises(
             ValueError,
-            match="a password or a session cookie is required to upload an image",
+            match="a password, a session cookie or an access token is required to "
+            "upload an image",
         ):
             api.product.upload_image(code, image_data_base64="dGVzdA==")
+
+    def test_upload_image_with_access_token(self):
+        api = openfoodfacts.API(
+            user_agent=TEST_USER_AGENT, access_token="token", version="v3"
+        )
+        with requests_mock.mock() as mock:
+            mock.post(
+                "https://world.openfoodfacts.org/api/v3/product/1223435/images",
+                json={"status": "success"},
+            )
+            api.product.upload_image("1223435", image_data_base64="aW1hZ2U=")
+
+        assert mock.last_request.headers["Authorization"] == "Bearer token"
+
+    def test_select_image_with_access_token(self):
+        api = openfoodfacts.API(user_agent=TEST_USER_AGENT, access_token="token")
+        with requests_mock.mock() as mock:
+            mock.post(
+                "https://world.openfoodfacts.org/cgi/product_image_crop.pl",
+                json={"status": "status ok"},
+            )
+            api.product.select_image("1223435", image_id="1", image_key="front_fr")
+
+        assert mock.last_request.headers["Authorization"] == "Bearer token"
+
+    def test_select_image_no_auth(self):
+        api = openfoodfacts.API(user_agent=TEST_USER_AGENT)
+        with pytest.raises(
+            ValueError,
+            match="a password, a session cookie or an access token is required to "
+            "select an image",
+        ):
+            api.product.select_image("1223435", image_id="1", image_key="front_fr")
 
     def test_upload_image_invalid_code(self):
         api = openfoodfacts.API(
