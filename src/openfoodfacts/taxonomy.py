@@ -225,7 +225,15 @@ class TaxonomyNode:
                 parent.children.append(self)
 
     def to_dict(self) -> JSONType:
-        return {"name": self.names, "parents": [p.id for p in self.parents]}
+        data: JSONType = {"name": self.names}
+        if self.synonyms:
+            data["synonyms"] = self.synonyms
+        data["parents"] = [p.id for p in self.parents]
+        # Extra taxonomy-specific fields loaded by Taxonomy.from_dict
+        # (e.g. wikidata) live in properties; export them back so that
+        # a from_dict/to_dict round trip does not lose data.
+        data.update(self.properties)
+        return data
 
     def __repr__(self):
         return "<TaxonomyNode %s>" % self.id
@@ -308,7 +316,7 @@ class Taxonomy:
 
         if node is None:
             if raises:
-                raise ValueError("unknown id in taxonomy: %s", node)
+                raise ValueError(f"unknown id in taxonomy: {item}")
             else:
                 return False
 
@@ -338,7 +346,7 @@ class Taxonomy:
 
         if node is None:
             if raises:
-                raise ValueError("unknown id in taxonomy: %s", node)
+                raise ValueError(f"unknown id in taxonomy: {item}")
             else:
                 return False
 
@@ -446,7 +454,7 @@ class Taxonomy:
 
     @classmethod
     def from_type(
-        cls, taxonomy_type: TaxonomyType, flavor: Flavor = Flavor.off
+        cls, taxonomy_type: TaxonomyType | str, flavor: Flavor | str = Flavor.off
     ) -> "Taxonomy":
         """Create a Taxonomy from a taxonomy file hosted online from a
         taxonomy type.
@@ -455,13 +463,15 @@ class Taxonomy:
         :param flavor: The data source, defaults to Flavor.off
         :return: a Taxonomy
         """
+        taxonomy_type = TaxonomyType[taxonomy_type]
+        flavor = Flavor(flavor)
         url = _generate_file_path(taxonomy_type, flavor)
         return cls.from_url(url)
 
 
 def get_taxonomy(
     taxonomy_type: TaxonomyType | str,
-    flavor: Flavor = Flavor.off,
+    flavor: Flavor | str = Flavor.off,
     force_download: bool = False,
     download_newer: bool = False,
     cache_dir: Path | None = None,
@@ -477,8 +487,8 @@ def get_taxonomy(
         cached, defaults to False
     :param download_newer: if True, download the taxonomy if a more recent
         version compared to the cached version is available (based on file
-        Etag). This parameter if ignored if force_download is True, defaults
-        to False.
+        ETag), or download again if the server returns no usable ETag.
+        Ignored if force_download is True; defaults to False.
     :param cache_dir: the cache directory to use, defaults to
         ~/.cache/openfoodfacts/taxonomy
     :param tmp_dir: the temporary directory to use for downloads, defaults to
@@ -486,6 +496,7 @@ def get_taxonomy(
     :return: a Taxonomy
     """
     taxonomy_type = TaxonomyType[taxonomy_type]
+    flavor = Flavor(flavor)
     filename = f"{flavor.name}-{taxonomy_type.name}.json"
 
     cache_dir = DEFAULT_CACHE_DIR if cache_dir is None else cache_dir
