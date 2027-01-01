@@ -695,8 +695,8 @@ class ProductResource:
         :param crop_bounding_box: a tuple of 4 floats
             (y_min, x_min, y_max, x_max) that defines the bounding box of the
             crop, defaults to None (no crop)
-        :raises ValueError: if the rotation angle is invalid or if no password
-            or session cookie is provided
+        :raises ValueError: if the rotation angle is invalid or if no password,
+            session cookie or access token is provided
         :return: the API response
         """
         url = f"{self.base_url}/cgi/product_image_crop.pl"
@@ -723,9 +723,14 @@ class ProductResource:
         if image_key is not None:
             params["id"] = image_key
 
-        if not (self.api_config.session_cookie or self.api_config.password):
+        if not (
+            self.api_config.session_cookie
+            or self.api_config.password
+            or self.api_config.access_token
+        ):
             raise ValueError(
-                "a password or a session cookie is required to select an image"
+                "a password, a session cookie or an access token is required to "
+                "select an image"
             )
 
         return _send_request(
@@ -833,7 +838,8 @@ class ProductResource:
         some specific field and language (example: `nutrition` image for `es`
         language).
 
-        This method requires a password to be set in the API configuration.
+        This method requires a username and password or an access token to be
+        set in the API configuration.
         Authentication through a session cookie does not seem to work
         currently.
 
@@ -857,8 +863,8 @@ class ProductResource:
             as the ingredients image for english language.
 
         :return: the API response (a requests.Response object)
-        :raises ValueError: if no password or session cookie is provided, or if
-            both image_path and image_data_base64 are None.
+        :raises ValueError: if no password, session cookie or access token is
+            provided, or if both image_path and image_data_base64 are None.
         """
         api_version = self.api_config.version
         if not self.api_config.version.startswith("v3"):
@@ -869,11 +875,14 @@ class ProductResource:
             )
             api_version = "v3"
 
-        if (self.api_config.username is None or self.api_config.password is None) and (
-            self.api_config.session_cookie is None
+        if (
+            (self.api_config.username is None or self.api_config.password is None)
+            and self.api_config.session_cookie is None
+            and self.api_config.access_token is None
         ):
             raise ValueError(
-                "a password or a session cookie is required to upload an image"
+                "a password, a session cookie or an access token is required to "
+                "upload an image"
             )
 
         if not code.isdigit():

@@ -58,7 +58,7 @@ want to update. Example:
 
 ### Upload an image for a product
 
-This needs a username and a password, a session cookie is not enough. Try it on staging first.
+This needs a username and a password, or an access token. A session cookie is not enough. Try it on staging first.
 
 ```python
 from openfoodfacts import API, APIVersion, Environment
