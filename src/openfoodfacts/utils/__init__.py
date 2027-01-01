@@ -188,7 +188,7 @@ def get_open_fn(filepath: Union[str, Path]) -> Callable:
 
 def jsonl_iter_fp(fp) -> Iterable[Dict]:
     for line in fp:
-        line = line.strip("\n")
+        line = line.strip()
         if line:
             if _orjson_available:
                 yield orjson.loads(line)
@@ -286,7 +286,13 @@ def get_file_etag(dataset_path: Path) -> Optional[str]:
     metadata_path = _sanitize_file_path(dataset_path, ".json")
 
     if metadata_path.is_file():
-        return json.loads(metadata_path.read_text())["etag"]
+        try:
+            return json.loads(metadata_path.read_text())["etag"]
+        except (json.JSONDecodeError, KeyError, TypeError):
+            # A corrupt metadata file (truncated JSON, missing "etag", or a
+            # non-object value) is treated as a missing cache: the caller
+            # re-downloads the dataset instead of crashing
+            return None
 
     return None
 
@@ -302,6 +308,7 @@ def fetch_etag(url: str, timeout: float = DEFAULT_HTTP_TIMEOUT) -> str:
     # if we don't add allow_redirects=True, redirections are not
     # done with HEAD requests, and we don't get the ETag
     r = http_session.head(url, allow_redirects=True, timeout=timeout)
+    r.raise_for_status()
     return r.headers.get("ETag", "").strip("'\"")
 
 
@@ -320,8 +327,8 @@ def should_download_file(
         cached, defaults to False
     :param download_newer: if True, download the dataset if a more recent
         version compared to the cached version is available (based on file
-        Etag). This parameter if ignored if force_download is True, defaults
-        to False.
+        ETag). If the server returns no usable ETag, download again because
+        freshness cannot be checked. Ignored if force_download is True.
     :param timeout: the request timeout in seconds used for the Etag
         check, defaults to `DEFAULT_HTTP_TIMEOUT`
     :return: True if the file should be downloaded again, False otherwise
@@ -335,7 +342,7 @@ def should_download_file(
             # Check if the file is up to date
             cached_etag = get_file_etag(filepath)
             current_etag = fetch_etag(url, timeout=timeout)
-            return cached_etag != current_etag
+            return not current_etag or cached_etag != current_etag
         else:
             # The file exists, no need to download it again
             return False
@@ -398,6 +405,7 @@ def get_asset_from_url(
         requests.exceptions.ConnectionError,
         requests.exceptions.SSLError,
         requests.exceptions.Timeout,
+        requests.exceptions.TooManyRedirects,
     ) as e:
         error_message = "Cannot download %s"
         if error_raise:

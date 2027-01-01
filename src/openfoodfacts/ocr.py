@@ -213,6 +213,9 @@ class OCRResult:
             raise OCRParsingException("Empty OCR response")
 
         response = responses[0]
+        if not isinstance(response, dict):
+            raise OCRParsingException("Dict expected for first OCR response")
+
         if "error" in response:
             raise OCRParsingException(f"Error in OCR response: {response['error']}")
 
@@ -474,6 +477,7 @@ class OCRFullTextAnnotation:
         :return: the list of Word(s) found (it can be empty)
         """
         selected = []
+        partial_match = True
         for page in self.pages:
             words, partial_match = page.get_words_from_indices(start_idx, end_idx)
             selected += words
@@ -590,6 +594,7 @@ class TextAnnotationPage:
             we reached the end of the page with reaching `end_idx`
         """
         selected = []
+        remaining = True
         for block in self.blocks:
             words, remaining = block.get_words_from_indices(start_idx, end_idx)
             selected += words
@@ -634,14 +639,16 @@ class Block:
         text_list = []
         add_space_prefix = False
         for paragraph_data in data["paragraphs"]:
-            paragraph = Paragraph(paragraph_data, initial_offset)
-            initial_offset += len(paragraph.text)
-            self.paragraphs.append(paragraph)
             if add_space_prefix:
                 # We split paragraphs with a space character if needed
                 text_list.append(" ")
-                #  add +1 to offset (as we inserted a space character)
+                # add +1 to offset (as we inserted a space character). This
+                # must be done before creating the paragraph, as its words
+                # are located after the space character
                 initial_offset += 1
+            paragraph = Paragraph(paragraph_data, initial_offset)
+            initial_offset += len(paragraph.text)
+            self.paragraphs.append(paragraph)
             text_list.append(paragraph.text)
             # We add a space to the next paragraph if the current paragraph is
             # not empty and if it doesn't already end with a space or line
@@ -700,6 +707,7 @@ class Block:
             we reached the end of the block with reaching `end_idx`
         """
         selected = []
+        remaining = True
         for paragraph in self.paragraphs:
             words, remaining = paragraph.get_words_from_indices(start_idx, end_idx)
             selected += words

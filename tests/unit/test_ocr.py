@@ -4,8 +4,12 @@ import pytest
 import requests_mock
 
 from openfoodfacts.ocr import (
+    Block,
     BoundingPoly,
+    OCRFullTextAnnotation,
+    OCRParsingException,
     OCRResult,
+    TextAnnotationPage,
     get_base64_from_image,
     run_ocr_on_image_batch,
 )
@@ -74,6 +78,191 @@ def test_get_direction_vector_alpha_distance():
     alpha, distance = poly.get_direction_vector_alpha_distance()
     assert alpha == pytest.approx(4 / 3)
     assert distance == pytest.approx(5.0)
+
+
+def _make_word(text: str, x0: int = 0, y0: int = 0, x1: int = 10, y1: int = 10):
+    return {
+        "boundingBox": {
+            "vertices": [
+                {"x": x0, "y": y0},
+                {"x": x1, "y": y0},
+                {"x": x1, "y": y1},
+                {"x": x0, "y": y1},
+            ]
+        },
+        "symbols": [{"text": ch} for ch in text],
+    }
+
+
+def test_get_words_from_indices_empty_pages():
+    annotation = OCRFullTextAnnotation({"text": "", "pages": []})
+
+    assert annotation.get_words_from_indices(0, 1, raises=False) == []
+    with pytest.raises(RuntimeError, match="partial match detected"):
+        annotation.get_words_from_indices(0, 1, raises=True)
+
+
+def test_get_words_from_indices_empty_blocks():
+    page = TextAnnotationPage({"width": 100, "height": 100, "blocks": []})
+    assert page.get_words_from_indices(0, 1) == ([], True)
+
+
+def test_get_words_from_indices_empty_paragraphs():
+    block = Block({"blockType": "TEXT", "paragraphs": []})
+    assert block.get_words_from_indices(0, 1) == ([], True)
+
+
+def test_get_words_from_indices_non_empty():
+    annotation = OCRFullTextAnnotation(
+        {
+            "text": "hello world",
+            "pages": [
+                {
+                    "width": 100,
+                    "height": 100,
+                    "blocks": [
+                        {
+                            "blockType": "TEXT",
+                            "paragraphs": [
+                                {
+                                    "words": [
+                                        _make_word("hello", 0, 0, 10, 10),
+                                        _make_word("world", 12, 0, 22, 10),
+                                    ]
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+        }
+    )
+
+    words = annotation.get_words_from_indices(0, 5)
+    assert [w.text for w in words] == ["hello"]
+
+    all_words = annotation.get_words_from_indices(0, 10)
+    assert [w.text for w in all_words] == ["hello", "world"]
+
+    assert annotation.get_words_from_indices(0, 20, raises=False) == all_words
+    with pytest.raises(RuntimeError, match="partial match detected"):
+        annotation.get_words_from_indices(0, 20, raises=True)
+
+
+@pytest.mark.parametrize("invalid_response", [None, "invalid", 123, []])
+def test_ocr_result_from_json_invalid_first_response(invalid_response):
+    with pytest.raises(OCRParsingException, match="Dict expected"):
+        OCRResult.from_json({"responses": [invalid_response]})
+
+
+def test_ocr_result_from_json_valid_empty_dict():
+    result = OCRResult.from_json({"responses": [{}]})
+    assert isinstance(result, OCRResult)
+
+
+def _make_word_data(text: str, x: int, detected_break: Optional[str] = None):
+    symbols: list = [{"text": char} for char in text]
+    if detected_break:
+        symbols[-1]["property"] = {"detectedBreak": {"type": detected_break}}
+    return {
+        "boundingBox": {
+            "vertices": [
+                {"x": x, "y": 0},
+                {"x": x + 10, "y": 0},
+                {"x": x + 10, "y": 10},
+                {"x": x, "y": 10},
+            ]
+        },
+        "symbols": symbols,
+    }
+
+
+def _make_ocr_result(blocks: list) -> OCRResult:
+    """Create an OCRResult from a list of blocks, each block being a list of
+    paragraphs, and each paragraph a list of words."""
+    return OCRResult(
+        {
+            "fullTextAnnotation": {
+                "text": "",
+                "pages": [
+                    {
+                        "width": 100,
+                        "height": 100,
+                        "blocks": [
+                            {
+                                "blockType": "TEXT",
+                                "paragraphs": [{"words": words} for words in block],
+                            }
+                            for block in blocks
+                        ],
+                    }
+                ],
+            }
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    "detected_break, expected_text",
+    [
+        # a space is inserted between paragraphs
+        (None, "sugar a salt milk end"),
+        # paragraphs already end with a line break, no space is inserted
+        ("LINE_BREAK", "sugar a salt milk  end"),
+    ],
+)
+def test_word_offsets_match_text(detected_break: Optional[str], expected_text: str):
+    ocr_result = _make_ocr_result(
+        [
+            [
+                [_make_word_data("sugar", 0, detected_break)],
+                [
+                    _make_word_data("a", 20, "SPACE"),
+                    _make_word_data("salt", 40, detected_break),
+                ],
+                [_make_word_data("milk", 60, detected_break)],
+            ],
+            [[_make_word_data("end", 80)]],
+        ]
+    )
+    text = ocr_result.get_full_text_contiguous()
+    assert text == expected_text
+
+    assert ocr_result.full_text_annotation is not None
+    for block in ocr_result.full_text_annotation.pages[0].blocks:
+        for word in block.get_words():
+            expected_word = word.text.replace("\n", " ")
+            assert text[word.start_idx : word.end_idx] == expected_word
+
+
+@pytest.mark.parametrize(
+    "match, expected_bounding_box",
+    [
+        # "%" must not be included
+        ("10", (0, 20, 10, 30)),
+        # last word of the text: used to raise a RuntimeError, as the end of the
+        # text was reached before the end offset
+        ("%", (0, 40, 10, 50)),
+    ],
+)
+def test_get_match_bounding_box_after_paragraph_separator(
+    match: str, expected_bounding_box: Tuple[int, int, int, int]
+):
+    ocr_result = _make_ocr_result(
+        [
+            [
+                [_make_word_data("sugar", 0)],
+                [_make_word_data("10", 20), _make_word_data("%", 40)],
+            ]
+        ]
+    )
+    text = ocr_result.get_full_text_contiguous()
+    assert text == "sugar 10%"
+    start_idx = text.index(match)
+    assert (
+        ocr_result.get_match_bounding_box(start_idx, start_idx + len(match))
+        == expected_bounding_box
+    )
 
 
 IMAGE_URL = "https://images.openfoodfacts.org/images/products/089/000/000/1202/1.jpg"
