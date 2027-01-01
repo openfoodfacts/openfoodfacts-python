@@ -9,6 +9,9 @@ logger = logging.getLogger(__name__)
 
 
 def get_redis_client(**kwargs) -> Redis:
+    # redis-py 8 times out after 5 seconds by default, which would interrupt
+    # the blocking reads of `get_new_updates_multistream` on quiet streams
+    kwargs.setdefault("socket_timeout", None)
     return Redis(
         decode_responses=True,
         **kwargs,

@@ -10,7 +10,14 @@ from openfoodfacts.redis import (
     ProductUpdateEvent,
     get_new_updates_multistream,
     get_processed_since,
+    get_redis_client,
 )
+
+
+@pytest.mark.parametrize("kwargs, expected", [({}, None), ({"socket_timeout": 30}, 30)])
+def test_get_redis_client_socket_timeout(kwargs, expected):
+    client = get_redis_client(**kwargs)
+    assert client.get_connection_kwargs()["socket_timeout"] == expected
 
 
 class TestRedisUpdate:
