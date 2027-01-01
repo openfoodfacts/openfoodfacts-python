@@ -1,6 +1,7 @@
 from typing import Optional, Tuple
 
 import pytest
+import requests_mock
 
 from openfoodfacts.ocr import (
     Block,
@@ -9,7 +10,10 @@ from openfoodfacts.ocr import (
     OCRParsingException,
     OCRResult,
     TextAnnotationPage,
+    get_base64_from_image,
+    run_ocr_on_image_batch,
 )
+from openfoodfacts.utils import AssetLoadingException
 
 
 @pytest.mark.parametrize(
@@ -259,3 +263,33 @@ def test_get_match_bounding_box_after_paragraph_separator(
         ocr_result.get_match_bounding_box(start_idx, start_idx + len(match))
         == expected_bounding_box
     )
+
+
+IMAGE_URL = "https://images.openfoodfacts.org/images/products/089/000/000/1202/1.jpg"
+VISION_URL = "https://vision.googleapis.com/v1/images:annotate"
+
+
+def test_get_base64_from_image_url():
+    with requests_mock.mock() as mock:
+        mock.get(IMAGE_URL, content=b"image")
+        assert get_base64_from_image(IMAGE_URL) == "aW1hZ2U="
+
+
+@pytest.mark.parametrize("status_code", [404, 500])
+def test_get_base64_from_image_url_http_error(status_code):
+    with requests_mock.mock() as mock:
+        mock.get(IMAGE_URL, status_code=status_code, text="<html>error</html>")
+
+        with pytest.raises(AssetLoadingException, match=str(status_code)):
+            get_base64_from_image(IMAGE_URL)
+
+
+def test_run_ocr_on_image_batch_does_not_send_error_pages():
+    with requests_mock.mock() as mock:
+        mock.get(IMAGE_URL, status_code=404, text="<html>error</html>")
+        vision = mock.post(VISION_URL, json={"responses": [{}]})
+
+        with pytest.raises(AssetLoadingException):
+            run_ocr_on_image_batch([IMAGE_URL], api_key="key")
+
+    assert not vision.called
