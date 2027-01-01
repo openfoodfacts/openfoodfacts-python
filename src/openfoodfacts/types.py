@@ -1095,6 +1095,7 @@ class NutritionV3(BaseModel):
         per_unit: str | None = None,
         source: str | None = None,
     ) -> NutritionV3NutrientInput | None:
+        """Return the first occurrence of the nutrient across filtered input sets."""
         filtered_sets = self.filter_input_sets(
             per=per,
             preparation=preparation,
@@ -1102,8 +1103,8 @@ class NutritionV3(BaseModel):
             per_unit=per_unit,
             source=source,
         )
-        if not filtered_sets:
-            return None
-
-        input_set = filtered_sets[0]
-        return input_set.nutrients.get(nutrient)
+        for input_set in filtered_sets:
+            result = input_set.nutrients.get(nutrient)
+            if result is not None:
+                return result
+        return None

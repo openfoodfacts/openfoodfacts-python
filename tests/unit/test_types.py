@@ -562,6 +562,24 @@ class TestNutritionV3:
         assert result.unit == "g"
         assert result.modifier is None
 
+    def test_get_input_nutrient_checks_later_matching_sets(self):
+        nutrition = NutritionV3.model_validate(NUTRITION_2)
+        # Both sets are per 100 g, but only the USDA set contains sugars.
+        result = nutrition.get_input_nutrient("sugars", per="100g")
+        assert result is not None
+        assert result.value == 5.2
+        assert result.unit == "g"
+
+    def test_get_input_nutrient_keeps_first_match(self):
+        nutrition = NutritionV3.model_validate(NUTRITION_2)
+        result = nutrition.get_input_nutrient("sodium", per="100g")
+        assert result is not None
+        assert result.value == 2
+
+    def test_get_input_nutrient_respects_source_filter(self):
+        nutrition = NutritionV3.model_validate(NUTRITION_2)
+        assert nutrition.get_input_nutrient("sugars", source="packaging") is None
+
 
 class TestNutritionV3NutrientInput:
     def test_ensure_value_string_is_not_an_int_or_float(self):
