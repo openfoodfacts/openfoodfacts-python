@@ -78,6 +78,20 @@ def test_get_image_from_url(requests_mock):
         get_image_from_url(http_error_url)
 
 
+def test_get_image_from_url_redirect_loop(requests_mock):
+    url = "https://example.com/image.jpg"
+    requests_mock.get(url, exc=requests.exceptions.TooManyRedirects)
+
+    with pytest.raises(AssetLoadingException) as exc_info:
+        get_image_from_url(url)
+    assert isinstance(exc_info.value.__cause__, requests.exceptions.TooManyRedirects)
+
+    assert get_image_from_url(url, error_raise=False) is None
+    result = get_image_from_url(url, error_raise=False, return_struct=True)
+    assert result.image is None
+    assert result.error == f"Cannot download {url}"
+
+
 def test_should_download_file():
     url = "https://example.com/file"
     filepath = Path("/path/to/file")
@@ -213,3 +227,12 @@ def test_get_image_from_url_forwards_timeout(requests_mock):
         image = get_image_from_url(image_url, timeout=3.5)
     assert isinstance(image, Image.Image)
     assert seen.get("timeout") == 3.5
+
+
+def test_fetch_etag_follows_redirects(requests_mock):
+    url = "https://example.com/products"
+    target = "https://example.com/products.jsonl.gz"
+    requests_mock.head(url, status_code=302, headers={"Location": target})
+    requests_mock.head(target, headers={"ETag": '"v2"'})
+
+    assert fetch_etag(url) == "v2"
