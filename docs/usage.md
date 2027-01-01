@@ -56,9 +56,7 @@ want to update. Example:
 
 ### Upload an image for a product
 
-You can upload an image for a product using a local image file. Image uploads require authentication with a username and password.
-
-For testing, use the staging environment (`Environment.net`) first.
+This needs a username and a password, a session cookie is not enough. Try it on staging first.
 
 ```python
 from openfoodfacts import API, APIVersion, Environment
@@ -71,15 +69,14 @@ api = API(
     environment=Environment.net,
 )
 
-response = api.product.upload_image(
+api.product.upload_image(
     "3017620422003",
     image_path="product_image.jpg",
+    selected={"front": {"en": {}}},
 )
-
-print(response.status_code)
 ```
 
-Replace the credentials, product barcode, and image path with your own values.
+`selected` makes it the English front image. Without it, the image is uploaded but not selected.
 
 ### Perform ingredient analysis
 
