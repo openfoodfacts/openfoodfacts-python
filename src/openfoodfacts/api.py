@@ -1094,4 +1094,4 @@ def parse_ingredients(text: str, lang: str, api_config: APIConfig) -> list[JSONT
 
     response_data = _parse_ingredients_response(r)
 
-    return response_data["product"]["ingredients"]
+    return response_data["product"].get("ingredients", [])

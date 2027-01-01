@@ -157,6 +157,20 @@ class TestProducts:
             res = api.product.parse_ingredients("eau, sucre", lang="fr")
             assert res == ingredients_data
 
+    @pytest.mark.parametrize("use_module_function", [True, False])
+    def test_parse_ingredients_no_ingredients(self, use_module_function):
+        api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v3")
+        with requests_mock.mock() as mock:
+            mock.patch(
+                "https://world.openfoodfacts.org/api/v3/product/test",
+                text=json.dumps({"status": "success", "product": {}}),
+            )
+            if use_module_function:
+                res = openfoodfacts.api.parse_ingredients("-", "en", api.api_config)
+            else:
+                res = api.product.parse_ingredients("-", lang="en")
+        assert res == []
+
     def test_parse_ingredients_fail(self):
         api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
         with requests_mock.mock() as mock:
