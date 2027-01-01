@@ -6,6 +6,7 @@ from openfoodfacts.ocr import (
     Block,
     BoundingPoly,
     OCRFullTextAnnotation,
+    OCRParsingException,
     OCRResult,
     TextAnnotationPage,
 )
@@ -142,3 +143,14 @@ def test_get_words_from_indices_non_empty():
     assert annotation.get_words_from_indices(0, 20, raises=False) == all_words
     with pytest.raises(RuntimeError, match="partial match detected"):
         annotation.get_words_from_indices(0, 20, raises=True)
+
+
+@pytest.mark.parametrize("invalid_response", [None, "invalid", 123, []])
+def test_ocr_result_from_json_invalid_first_response(invalid_response):
+    with pytest.raises(OCRParsingException, match="Dict expected"):
+        OCRResult.from_json({"responses": [invalid_response]})
+
+
+def test_ocr_result_from_json_valid_empty_dict():
+    result = OCRResult.from_json({"responses": [{}]})
+    assert isinstance(result, OCRResult)
