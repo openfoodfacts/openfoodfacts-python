@@ -27,9 +27,20 @@ def deserialize_byte_tensor(data: bytes) -> list[str]:
     # 4 bytes are used to encode string length
     int_byte_len = 4
     array = []
-    while len(data) >= offset + int_byte_len:
+    while offset < len(data):
+        remaining = len(data) - offset
+        if remaining < int_byte_len:
+            raise ValueError(
+                f"truncated length prefix: expected {int_byte_len} bytes, "
+                f"got {remaining}"
+            )
         str_length = struct.unpack("<I", data[offset : offset + int_byte_len])[0]
         offset += int_byte_len
+        remaining = len(data) - offset
+        if remaining < str_length:
+            raise ValueError(
+                f"truncated byte tensor: expected {str_length} bytes, got {remaining}"
+            )
         string_data = data[offset : offset + str_length].decode("utf-8")
         offset += str_length
         array.append(string_data)
