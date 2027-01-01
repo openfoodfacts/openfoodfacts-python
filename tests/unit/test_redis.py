@@ -1,15 +1,71 @@
 import datetime
 import json
 from typing import Optional, cast
+from unittest.mock import Mock, patch
 
 import pytest
 from redis import Redis
 
 from openfoodfacts.redis import (
+    OCRReadyEvent,
     ProductUpdateEvent,
+    UpdateListener,
     get_new_updates_multistream,
     get_processed_since,
 )
+
+
+@pytest.mark.parametrize("cutoff_kind", ["utc", "offset", "naive", "none"])
+@pytest.mark.parametrize("ocr_first", [False, True])
+def test_process_updates_since_cutoff(cutoff_kind, ocr_first):
+    cutoff = datetime.datetime(2026, 1, 1, 3, tzinfo=datetime.timezone.utc)
+    if cutoff_kind == "offset":
+        cutoff = cutoff.astimezone(datetime.timezone(datetime.timedelta(hours=2)))
+    elif cutoff_kind == "naive":
+        cutoff = cutoff.replace(tzinfo=None)
+    # Match datetime.timestamp(): naive cutoffs are interpreted in local time.
+    base = cutoff.astimezone(datetime.timezone.utc) - datetime.timedelta(hours=3)
+    products = [
+        ProductUpdateEvent(
+            id=f"{hour}-0",
+            stream="product_updates",
+            timestamp=base + datetime.timedelta(hours=hour),
+            code=str(hour),
+            flavor="off",
+            user_id="user",
+            action="updated",
+            comment="",
+            product_type="food",
+        )
+        for hour in (1, 3, 5)
+    ]
+    ocr_events = [
+        OCRReadyEvent(
+            id=f"{hour}-0",
+            stream="ocr_ready",
+            timestamp=base + datetime.timedelta(hours=hour),
+            code=str(hour),
+            product_type="food",
+            image_id="1",
+            json_url="https://example.com/ocr.json",
+        )
+        for hour in (2, 3, 6)
+    ]
+    events = ocr_events + products if ocr_first else products + ocr_events
+    client = Mock()
+    listener = UpdateListener(client, "latest-id")
+    listener.process_redis_update = Mock()
+    listener.process_ocr_ready = Mock()
+    with patch("openfoodfacts.redis.get_processed_since", return_value=iter(events)):
+        listener.process_updates_since(base, None if cutoff_kind == "none" else cutoff)
+    expected_products = products if cutoff_kind == "none" else products[:2]
+    expected_ocr = ocr_events if cutoff_kind == "none" else ocr_events[:2]
+    assert [
+        c.args[0] for c in listener.process_redis_update.call_args_list
+    ] == expected_products
+    assert [
+        c.args[0] for c in listener.process_ocr_ready.call_args_list
+    ] == expected_ocr
 
 
 class TestRedisUpdate:

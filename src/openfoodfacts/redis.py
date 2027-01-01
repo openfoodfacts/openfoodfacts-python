@@ -329,9 +329,13 @@ class UpdateListener:
 
         :param client: the Redis client
         :param since: the timestamp to start from
-        :param to: the timestamp to stop, defaults to None (process all
-            updates)
+        :param to: inclusive upper timestamp, defaults to None (process all
+            updates). Naive datetimes are interpreted in local time, as for
+            since.
         """
+        if to is not None:
+            to = to.astimezone(datetime.timezone.utc)
+
         logger.info("Redis client: %s", self.redis_client)
         logger.info("Pinging client...")
         self.redis_client.ping()
@@ -342,7 +346,8 @@ class UpdateListener:
             min_id=since,
         ):
             if to is not None and event.timestamp > to:
-                break
+                # Streams are replayed separately, not in global timestamp order.
+                continue
             if isinstance(event, OCRReadyEvent):
                 self.process_ocr_ready(event)
             else:
