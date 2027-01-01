@@ -188,7 +188,7 @@ def get_open_fn(filepath: Union[str, Path]) -> Callable:
 
 def jsonl_iter_fp(fp) -> Iterable[Dict]:
     for line in fp:
-        line = line.strip("\n")
+        line = line.strip()
         if line:
             if _orjson_available:
                 yield orjson.loads(line)

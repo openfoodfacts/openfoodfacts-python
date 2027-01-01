@@ -14,6 +14,8 @@ from openfoodfacts.utils import (
     get_asset_from_url,
     get_image_from_url,
     http_session,
+    jsonl_iter,
+    jsonl_iter_fp,
     should_download_file,
 )
 
@@ -284,3 +286,19 @@ def test_fetch_etag_follows_redirects(requests_mock):
     requests_mock.head(target, headers={"ETag": '"v2"'})
 
     assert fetch_etag(url) == "v2"
+
+
+def test_jsonl_iter_fp_skips_whitespace_only_lines():
+    fp = io.StringIO('{"code": "1"}\n  \n\t\n{"code": "2"}\n')
+    assert list(jsonl_iter_fp(fp)) == [{"code": "1"}, {"code": "2"}]
+
+
+def test_jsonl_iter_fp_skips_empty_lines():
+    fp = io.StringIO('\n{"code": "1"}\n\n{"code": "2"}\n\n')
+    assert list(jsonl_iter_fp(fp)) == [{"code": "1"}, {"code": "2"}]
+
+
+def test_jsonl_iter_skips_whitespace_only_lines(tmp_path):
+    path = tmp_path / "products.jsonl"
+    path.write_text('{"code": "1"}\n   \n{"code": "2"}\n', encoding="utf-8")
+    assert list(jsonl_iter(path)) == [{"code": "1"}, {"code": "2"}]
