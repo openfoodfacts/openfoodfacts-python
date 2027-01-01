@@ -152,6 +152,12 @@ def test_get_words_from_indices_non_empty():
         annotation.get_words_from_indices(0, 20, raises=True)
 
 
+@pytest.mark.parametrize("invalid_data", [None, "responses", 123, [], {}])
+def test_ocr_result_from_json_invalid_body(invalid_data):
+    with pytest.raises(OCRParsingException, match="Responses field"):
+        OCRResult.from_json(invalid_data)
+
+
 @pytest.mark.parametrize("invalid_response", [None, "invalid", 123, []])
 def test_ocr_result_from_json_invalid_first_response(invalid_response):
     with pytest.raises(OCRParsingException, match="Dict expected"):

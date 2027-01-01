@@ -288,9 +288,9 @@ def get_file_etag(dataset_path: Path) -> Optional[str]:
     if metadata_path.is_file():
         try:
             return json.loads(metadata_path.read_text())["etag"]
-        except (json.JSONDecodeError, KeyError, TypeError):
-            # A corrupt metadata file (truncated JSON, missing "etag", or a
-            # non-object value) is treated as a missing cache: the caller
+        except (ValueError, KeyError, TypeError):
+            # A corrupt metadata file (truncated JSON, invalid encoding, missing
+            # "etag", or a non-object value) is treated as a missing cache: the caller
             # re-downloads the dataset instead of crashing
             return None
 
@@ -401,12 +401,7 @@ def get_asset_from_url(
             r = session.get(asset_url, auth=auth, timeout=timeout)
         else:
             r = http_session.get(asset_url, auth=auth, timeout=timeout)
-    except (
-        requests.exceptions.ConnectionError,
-        requests.exceptions.SSLError,
-        requests.exceptions.Timeout,
-        requests.exceptions.TooManyRedirects,
-    ) as e:
+    except requests.exceptions.RequestException as e:
         error_message = "Cannot download %s"
         if error_raise:
             raise AssetLoadingException(error_message % asset_url) from e

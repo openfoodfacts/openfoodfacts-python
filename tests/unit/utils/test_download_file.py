@@ -120,16 +120,17 @@ def test_download_file_sends_custom_timeout(tmp_path):
 @pytest.mark.parametrize(
     "metadata",
     [
-        '{"etag": "abc", "created',  # truncated JSON
-        '{"created_at": 1}',  # valid JSON, no "etag" key
-        "[1, 2, 3]",  # valid JSON, not an object
+        b'{"etag": "abc", "created',  # truncated JSON
+        b'{"created_at": 1}',  # valid JSON, no "etag" key
+        b"[1, 2, 3]",  # valid JSON, not an object
+        b'{"etag": "\x81\xff"}',  # invalid encoding
     ],
 )
 def test_get_file_etag_returns_none_for_corrupt_metadata(tmp_path, metadata):
     """get_file_etag() must treat a corrupt metadata file as a missing cache"""
     dataset_path = tmp_path / "dataset.jsonl.gz"
     dataset_path.write_bytes(b"cached dataset")
-    (tmp_path / "dataset_jsonl_gz.json").write_text(metadata)
+    (tmp_path / "dataset_jsonl_gz.json").write_bytes(metadata)
     assert utils.get_file_etag(dataset_path) is None
 
 

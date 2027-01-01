@@ -215,7 +215,7 @@ class OCRResult:
 
     @classmethod
     def from_json(cls, data: JSONType, **kwargs) -> Optional["OCRResult"]:
-        if "responses" not in data or not isinstance(data["responses"], list):
+        if not isinstance(data, dict) or not isinstance(data.get("responses"), list):
             raise OCRParsingException("Responses field (list) expected in OCR JSON")
 
         responses = data["responses"]
@@ -1286,6 +1286,7 @@ def run_ocr_on_image_batch(
         set)
     :param timeout: the timeout in seconds of the Google Cloud Vision request,
         defaults to `DEFAULT_OCR_TIMEOUT`
+    :raises AssetLoadingException: if an image is a URL and it cannot be downloaded
     :return: the requests Response object
     """
     if session is None:

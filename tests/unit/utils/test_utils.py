@@ -81,13 +81,21 @@ def test_get_image_from_url(requests_mock):
         get_image_from_url(http_error_url)
 
 
-def test_get_image_from_url_redirect_loop(requests_mock):
+@pytest.mark.parametrize(
+    "exception",
+    [
+        requests.exceptions.TooManyRedirects,
+        requests.exceptions.ChunkedEncodingError,
+        requests.exceptions.InvalidURL,
+    ],
+)
+def test_get_image_from_url_request_error(requests_mock, exception):
     url = "https://example.com/image.jpg"
-    requests_mock.get(url, exc=requests.exceptions.TooManyRedirects)
+    requests_mock.get(url, exc=exception)
 
     with pytest.raises(AssetLoadingException) as exc_info:
         get_image_from_url(url)
-    assert isinstance(exc_info.value.__cause__, requests.exceptions.TooManyRedirects)
+    assert isinstance(exc_info.value.__cause__, exception)
 
     assert get_image_from_url(url, error_raise=False) is None
     result = get_image_from_url(url, error_raise=False, return_struct=True)
