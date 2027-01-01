@@ -688,9 +688,12 @@ api.product.get(code, fields=[&quot;code&quot;, &quot;product_name&quot;])
 # {'code': '3017620422003', 'product_name': 'Nutella'}
 </code></pre>
 <p><em>Perform text search</em></p>
-<pre><code class="language-python">api.product.text_search(&quot;mineral water&quot;)
-# {&quot;count&quot;: 3006628, &quot;page&quot;: 1, &quot;page_count&quot;: 20, &quot;page_size&quot;: 20, &quot;products&quot;: [{...}], &quot;skip&quot;: 0}
+<pre><code class="language-python">api.product.search(&quot;mineral water&quot;)
+# {&quot;hits&quot;: [{...}], ...}
 </code></pre>
+<blockquote>
+<p>Note: <code>search()</code> only searches Open Food Facts and ignores the <code>flavor</code> and <code>country</code> settings. Results are under <code>hits</code>, not <code>products</code>.</p>
+</blockquote>
 <p><em>Create a new product or update an existing one</em></p>
 <pre><code class="language-python">results = api.product.update({
     &quot;code&quot;: CODE,

@@ -760,8 +760,11 @@ api = API(
 api.product.get(code)
 </code></pre>
 <h3 id="perform-text-search">Perform text search</h3>
-<pre><code class="language-python">results = api.product.text_search(&quot;pizza&quot;)
+<pre><code class="language-python">results = api.product.search(&quot;pizza&quot;)
 </code></pre>
+<blockquote>
+<p>Note: <code>search()</code> only searches Open Food Facts and ignores the <code>flavor</code> and <code>country</code> settings. Results are under <code>hits</code>, not <code>products</code>.</p>
+</blockquote>
 <h3 id="create-a-new-product-or-update-an-existing-one">Create a new product or update an existing one</h3>
 <pre><code class="language-python">results = api.product.update(body)
 </code></pre>
