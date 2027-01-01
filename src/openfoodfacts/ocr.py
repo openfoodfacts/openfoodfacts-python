@@ -213,6 +213,9 @@ class OCRResult:
             raise OCRParsingException("Empty OCR response")
 
         response = responses[0]
+        if not isinstance(response, dict):
+            raise OCRParsingException("Dict expected for first OCR response")
+
         if "error" in response:
             raise OCRParsingException(f"Error in OCR response: {response['error']}")
 
@@ -474,6 +477,7 @@ class OCRFullTextAnnotation:
         :return: the list of Word(s) found (it can be empty)
         """
         selected = []
+        partial_match = True
         for page in self.pages:
             words, partial_match = page.get_words_from_indices(start_idx, end_idx)
             selected += words
@@ -590,6 +594,7 @@ class TextAnnotationPage:
             we reached the end of the page with reaching `end_idx`
         """
         selected = []
+        remaining = True
         for block in self.blocks:
             words, remaining = block.get_words_from_indices(start_idx, end_idx)
             selected += words
@@ -702,6 +707,7 @@ class Block:
             we reached the end of the block with reaching `end_idx`
         """
         selected = []
+        remaining = True
         for paragraph in self.paragraphs:
             words, remaining = paragraph.get_words_from_indices(start_idx, end_idx)
             selected += words

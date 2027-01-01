@@ -1,5 +1,6 @@
 import pytest
 
+from openfoodfacts.utils.fold_to_ascii import fold
 from openfoodfacts.utils.text import get_tag, replace_lang_prefix
 
 
@@ -49,3 +50,9 @@ def test_replace_lang_prefix_invalid_tag():
         ValueError, match="tag 'e:apples' has an invalid language prefix"
     ):
         replace_lang_prefix("e:apples", "fr")
+
+
+def test_fold_long_s_with_dot_above():
+    # U+1E9B is a long s (which folds to "s") with a dot above, not an "f"
+    assert fold("\u1e9b") == "s"
+    assert get_tag("\u1e9baf") == "saf"
