@@ -601,14 +601,12 @@ def test_download_image_falls_back_when_cache_probe_raises(
 ):
     sentinel = object()
     session = MagicMock(spec=requests.Session)
+    session.head.side_effect = exc_cls("probe failed")
     expected_cache_url = (
         f"{AWS_S3_BASE_URL}{generate_image_path('3242272102359', '4')}"
     )
     with (
-        patch(
-            "openfoodfacts.images.requests.head",
-            side_effect=exc_cls("probe failed"),
-        ) as mock_head,
+        patch("openfoodfacts.images.requests.head") as mock_global_head,
         patch(
             "openfoodfacts.images.get_image_from_url",
             return_value=sentinel,
@@ -623,12 +621,35 @@ def test_download_image_falls_back_when_cache_probe_raises(
         )
 
     assert result is sentinel
-    mock_head.assert_called_once_with(expected_cache_url, timeout=5)
+    session.head.assert_called_once_with(expected_cache_url, timeout=5)
+    mock_global_head.assert_not_called()
     mock_get.assert_called_once_with(
         expected_original_url,
         error_raise=error_raise,
         session=session,
         return_struct=True,
+    )
+
+
+def test_download_image_uses_session_for_cache_probe():
+    image_input = ("3242272102359", "4")
+    expected_cache_url = f"{AWS_S3_BASE_URL}{generate_image_path(*image_input)}"
+    session = MagicMock(spec=requests.Session)
+    session.head.return_value = MagicMock(status_code=200)
+
+    with (
+        patch("openfoodfacts.images.requests.head") as mock_global_head,
+        patch(
+            "openfoodfacts.images.get_image_from_url",
+            return_value="ok",
+        ) as mock_get,
+    ):
+        assert download_image(image_input, use_cache=True, session=session) == "ok"
+
+    session.head.assert_called_once_with(expected_cache_url, timeout=5)
+    mock_global_head.assert_not_called()
+    mock_get.assert_called_once_with(
+        expected_cache_url, error_raise=True, session=session, return_struct=False
     )
 
 

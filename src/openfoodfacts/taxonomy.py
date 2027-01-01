@@ -225,7 +225,15 @@ class TaxonomyNode:
                 parent.children.append(self)
 
     def to_dict(self) -> JSONType:
-        return {"name": self.names, "parents": [p.id for p in self.parents]}
+        data: JSONType = {"name": self.names}
+        if self.synonyms:
+            data["synonyms"] = self.synonyms
+        data["parents"] = [p.id for p in self.parents]
+        # Extra taxonomy-specific fields loaded by Taxonomy.from_dict
+        # (e.g. wikidata) live in properties; export them back so that
+        # a from_dict/to_dict round trip does not lose data.
+        data.update(self.properties)
+        return data
 
     def __repr__(self):
         return "<TaxonomyNode %s>" % self.id
@@ -308,7 +316,7 @@ class Taxonomy:
 
         if node is None:
             if raises:
-                raise ValueError("unknown id in taxonomy: %s", node)
+                raise ValueError(f"unknown id in taxonomy: {item}")
             else:
                 return False
 
@@ -338,7 +346,7 @@ class Taxonomy:
 
         if node is None:
             if raises:
-                raise ValueError("unknown id in taxonomy: %s", node)
+                raise ValueError(f"unknown id in taxonomy: {item}")
             else:
                 return False
 
@@ -477,8 +485,8 @@ def get_taxonomy(
         cached, defaults to False
     :param download_newer: if True, download the taxonomy if a more recent
         version compared to the cached version is available (based on file
-        Etag). This parameter if ignored if force_download is True, defaults
-        to False.
+        ETag), or download again if the server returns no usable ETag.
+        Ignored if force_download is True; defaults to False.
     :param cache_dir: the cache directory to use, defaults to
         ~/.cache/openfoodfacts/taxonomy
     :param tmp_dir: the temporary directory to use for downloads, defaults to

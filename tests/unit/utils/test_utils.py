@@ -1,4 +1,5 @@
 import io
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -80,6 +81,20 @@ def test_get_image_from_url(requests_mock):
         get_image_from_url(http_error_url)
 
 
+def test_get_image_from_url_redirect_loop(requests_mock):
+    url = "https://example.com/image.jpg"
+    requests_mock.get(url, exc=requests.exceptions.TooManyRedirects)
+
+    with pytest.raises(AssetLoadingException) as exc_info:
+        get_image_from_url(url)
+    assert isinstance(exc_info.value.__cause__, requests.exceptions.TooManyRedirects)
+
+    assert get_image_from_url(url, error_raise=False) is None
+    result = get_image_from_url(url, error_raise=False, return_struct=True)
+    assert result.image is None
+    assert result.error == f"Cannot download {url}"
+
+
 def test_should_download_file():
     url = "https://example.com/file"
     filepath = Path("/path/to/file")
@@ -159,6 +174,25 @@ def test_should_download_file():
         mock_fetch_etag.assert_called_once_with(url, timeout=30.0)
 
 
+@pytest.mark.parametrize("stored_etag", ["", "previous-etag", None])
+@pytest.mark.parametrize("headers", [{}, {"ETag": ""}])
+def test_should_download_file_without_usable_etag(
+    tmp_path, requests_mock, stored_etag, headers
+):
+    url = "https://example.com/file"
+    filepath = tmp_path / "dataset.jsonl.gz"
+    filepath.touch()
+    if stored_etag is not None:
+        (tmp_path / "dataset_jsonl_gz.json").write_text(
+            json.dumps({"etag": stored_etag}), encoding="utf-8"
+        )
+    requests_mock.head(url, headers=headers)
+
+    assert should_download_file(
+        url, filepath, force_download=False, download_newer=True
+    )
+
+
 def test_fetch_etag_sends_default_timeout(requests_mock):
     """fetch_etag() must bound the HEAD request with the shared timeout"""
     url = "https://example.com/dataset.jsonl.gz"
@@ -173,6 +207,34 @@ def test_fetch_etag_sends_default_timeout(requests_mock):
     with patch.object(http_session, "head", side_effect=_recording_head):
         assert fetch_etag(url) == "abc123"
     assert seen.get("timeout") == DEFAULT_HTTP_TIMEOUT
+
+
+@pytest.mark.parametrize("status_code", [404, 503])
+@pytest.mark.parametrize("headers", [{}, {"ETag": '"etag123"'}])
+def test_fetch_etag_raises_on_http_error(requests_mock, status_code, headers):
+    url = "https://example.com/dataset.jsonl.gz"
+    requests_mock.head(url, status_code=status_code, headers=headers)
+
+    with pytest.raises(requests.exceptions.HTTPError):
+        fetch_etag(url)
+
+
+@pytest.mark.parametrize("headers", [{}, {"ETag": '"etag123"'}])
+def test_should_download_file_raises_on_http_error(requests_mock, tmp_path, headers):
+    url = "https://example.com/dataset.jsonl.gz"
+    filepath = tmp_path / "dataset.jsonl.gz"
+    filepath.write_bytes(b"cached dataset")
+
+    requests_mock.head(url, status_code=503, headers=headers)
+
+    with patch("openfoodfacts.utils.get_file_etag", return_value="etag123"):
+        with pytest.raises(requests.exceptions.HTTPError):
+            should_download_file(
+                url,
+                filepath,
+                force_download=False,
+                download_newer=True,
+            )
 
 
 def test_get_asset_from_url_without_session_uses_shared_session(requests_mock):
@@ -215,6 +277,15 @@ def test_get_image_from_url_forwards_timeout(requests_mock):
         image = get_image_from_url(image_url, timeout=3.5)
     assert isinstance(image, Image.Image)
     assert seen.get("timeout") == 3.5
+
+
+def test_fetch_etag_follows_redirects(requests_mock):
+    url = "https://example.com/products"
+    target = "https://example.com/products.jsonl.gz"
+    requests_mock.head(url, status_code=302, headers={"Location": target})
+    requests_mock.head(target, headers={"ETag": '"v2"'})
+
+    assert fetch_etag(url) == "v2"
 
 
 def test_jsonl_iter_fp_skips_whitespace_only_lines():

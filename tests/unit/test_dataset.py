@@ -30,6 +30,8 @@ def test_downloaded_jsonl_dataset_accepts_string_and_enum(
     "extension, dataset_type, content",
     [
         ("csv", DatasetType.csv, "code\tproduct_name\n123\tExample\n"),
+        ("csv", DatasetType.csv, "\ufeffcode\tproduct_name\n123\tExample\n"),
+        ("csv", DatasetType.csv, '\ufeff"code"\tproduct_name\n123\tExample\n'),
         ("jsonl", DatasetType.jsonl, '{"code": "123", "product_name": "Example"}\n'),
     ],
 )
@@ -91,6 +93,48 @@ def test_dataset_example_selects_flavor_csv_url(
     ProductDataset(flavor=flavor, dataset_type="csv", cache_dir=tmp_path)
 
     assert downloaded_urls == [expected_url]
+
+
+@pytest.mark.parametrize(
+    "flavor, expected_url",
+    [
+        (
+            "off",
+            "https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz",
+        ),
+        (
+            "obf",
+            "https://static.openbeautyfacts.org/data/en.openbeautyfacts.org.products.csv",
+        ),
+    ],
+)
+def test_dataset_accepts_string_flavor(tmp_path, monkeypatch, flavor, expected_url):
+    downloaded_urls = []
+    monkeypatch.setattr(dataset, "should_download_file", lambda *args, **kwargs: True)
+    monkeypatch.setattr(
+        dataset,
+        "download_file",
+        lambda url, path, **kwargs: downloaded_urls.append(url),
+    )
+
+    ProductDataset(flavor=flavor, dataset_type="csv", cache_dir=tmp_path)
+
+    assert downloaded_urls == [expected_url]
+
+
+@pytest.mark.parametrize("flavor", [Flavor.off_pro, "off-pro"])
+def test_dataset_rejects_flavor_without_dataset(tmp_path, flavor):
+    with pytest.raises(ValueError, match="No dataset available for flavor: off_pro"):
+        dataset.get_dataset(flavor=flavor, cache_dir=tmp_path)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"flavor": "bogus"}, {"flavor": "off_pro"}, {"dataset_type": "bogus"}],
+)
+def test_dataset_rejects_unknown_flavor_and_dataset_type(tmp_path, kwargs):
+    with pytest.raises(ValueError, match="bogus|off_pro"):
+        dataset.get_dataset(cache_dir=tmp_path, **kwargs)
 
 
 @pytest.mark.parametrize("compressed", [False, True])
