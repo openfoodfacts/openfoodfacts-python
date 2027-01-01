@@ -1,5 +1,75 @@
 # Changelog
 
+## [5.5.0](https://github.com/openfoodfacts/openfoodfacts-python/compare/v5.4.1...v5.5.0) (2027-01-01)
+
+
+### Features
+
+* accept the per 1kg nutrition basis (Open Pet Food Facts) ([#528](https://github.com/openfoodfacts/openfoodfacts-python/issues/528)) ([75b8d85](https://github.com/openfoodfacts/openfoodfacts-python/commit/75b8d85291bf1018c80b58615d6f764a41cd9ad0))
+* accept the per 1l nutrition basis ([#587](https://github.com/openfoodfacts/openfoodfacts-python/issues/587)) ([85f8bc8](https://github.com/openfoodfacts/openfoodfacts-python/commit/85f8bc83dd39cd60e07747575087929533614c56))
+
+
+### Bug Fixes
+
+* accept string flavor in get_taxonomy ([#591](https://github.com/openfoodfacts/openfoodfacts-python/issues/591)) ([5c22a9f](https://github.com/openfoodfacts/openfoodfacts-python/commit/5c22a9fb85747d55e394f7263cd5eabe6fa0d4ca))
+* **api:** deprecate text_search in favour of search ([#496](https://github.com/openfoodfacts/openfoodfacts-python/issues/496)) ([#596](https://github.com/openfoodfacts/openfoodfacts-python/issues/596)) ([31c2330](https://github.com/openfoodfacts/openfoodfacts-python/commit/31c233023f2d60b37232394396353fcc8f2365a0))
+* **api:** handle string and enum off-pro flavor in API initialization ([#561](https://github.com/openfoodfacts/openfoodfacts-python/issues/561)) ([afaeab0](https://github.com/openfoodfacts/openfoodfacts-python/commit/afaeab05cf1318740913ce3932a9dd113151ce01))
+* **api:** raise RuntimeError on invalid JSON in parse_ingredients ([#552](https://github.com/openfoodfacts/openfoodfacts-python/issues/552)) ([8316147](https://github.com/openfoodfacts/openfoodfacts-python/commit/8316147f4758c8b52731fdd960b8b95a75e9c450))
+* **api:** send configured User-Agent and timeout in ProductResource.search ([#508](https://github.com/openfoodfacts/openfoodfacts-python/issues/508)) ([859828c](https://github.com/openfoodfacts/openfoodfacts-python/commit/859828c38ef67dd69da64a85dbf878920911a4e5))
+* **api:** send configured User-Agent and timeout in RobotoffResource.predict_lang ([#509](https://github.com/openfoodfacts/openfoodfacts-python/issues/509)) ([72a6597](https://github.com/openfoodfacts/openfoodfacts-python/commit/72a65971fad6d937c939d27c1eabd8215a695737))
+* **api:** send configured User-Agent in parse_ingredients ([#544](https://github.com/openfoodfacts/openfoodfacts-python/issues/544)) ([b89a08b](https://github.com/openfoodfacts/openfoodfacts-python/commit/b89a08bd060e64d2c55bb433b5cbfb1f2638e20a))
+* **dataset:** accept dotted local dataset filenames ([#523](https://github.com/openfoodfacts/openfoodfacts-python/issues/523)) ([689c90f](https://github.com/openfoodfacts/openfoodfacts-python/commit/689c90f54b5c972bf214d10ec754baeff4917ad8))
+* **dataset:** accept string flavor in get_dataset and ProductDataset ([#606](https://github.com/openfoodfacts/openfoodfacts-python/issues/606)) ([36e8c0b](https://github.com/openfoodfacts/openfoodfacts-python/commit/36e8c0bacb8a8353c04351f2802e4e9c9c464d0d))
+* **dataset:** decode CSV products as UTF-8 ([#527](https://github.com/openfoodfacts/openfoodfacts-python/issues/527)) ([29f9628](https://github.com/openfoodfacts/openfoodfacts-python/commit/29f962840f9a8cd3b4738cf83c0b71b356731d1f))
+* **dataset:** handle UTF-8 BOM in CSV headers ([#645](https://github.com/openfoodfacts/openfoodfacts-python/issues/645)) ([ccf27a2](https://github.com/openfoodfacts/openfoodfacts-python/commit/ccf27a2315d8823bafffdbb4493de404f278047d))
+* **dataset:** select JSONL parser for string dataset types ([#574](https://github.com/openfoodfacts/openfoodfacts-python/issues/574)) ([856a62a](https://github.com/openfoodfacts/openfoodfacts-python/commit/856a62a7290da3e523f6e96f72e9ad2eb2d4ca24))
+* fall back to original URL on S3 cache probe errors and add HEAD timeout ([#593](https://github.com/openfoodfacts/openfoodfacts-python/issues/593)) ([4bb1da6](https://github.com/openfoodfacts/openfoodfacts-python/commit/4bb1da6c8027865cf7e5fac2b3598fc540e2c13a))
+* Fold U+1E9B (long s with dot above) to s instead of f ([#631](https://github.com/openfoodfacts/openfoodfacts-python/issues/631)) ([f41ef69](https://github.com/openfoodfacts/openfoodfacts-python/commit/f41ef69cf45e7b03d6b821c95c2a36745a0286d5))
+* handle more download and OCR response errors ([#656](https://github.com/openfoodfacts/openfoodfacts-python/issues/656)) ([369572a](https://github.com/openfoodfacts/openfoodfacts-python/commit/369572afca0ffd490a87366042822f0828783f37))
+* handle redirect loops when downloading assets ([#618](https://github.com/openfoodfacts/openfoodfacts-python/issues/618)) ([5ecb704](https://github.com/openfoodfacts/openfoodfacts-python/commit/5ecb704f64d27679d35f55b5f15d98946d2804ce))
+* **images:** fall back to original URL on S3 cache probe errors and add HEAD timeout ([4bb1da6](https://github.com/openfoodfacts/openfoodfacts-python/commit/4bb1da6c8027865cf7e5fac2b3598fc540e2c13a))
+* **images:** pass session to S3 cache probe in download_image ([#653](https://github.com/openfoodfacts/openfoodfacts-python/issues/653)) ([71bd05e](https://github.com/openfoodfacts/openfoodfacts-python/commit/71bd05efed43a5b00e9b8c3bef7fe19dc7f8e7ac))
+* **ml:** round scaled dimensions in reverse_bbox_transform ([#603](https://github.com/openfoodfacts/openfoodfacts-python/issues/603)) ([c61e5e2](https://github.com/openfoodfacts/openfoodfacts-python/commit/c61e5e2df9f5ef0ab917c9af2373da7217421034))
+* **ml:** validate bounds in deserialize_byte_tensor ([#616](https://github.com/openfoodfacts/openfoodfacts-python/issues/616)) ([2d19b80](https://github.com/openfoodfacts/openfoodfacts-python/commit/2d19b808597d4cb8f3c5d0ec9d3785057e9ac8c3))
+* **ocr:** compute Euclidean distance using both x and y axes ([#595](https://github.com/openfoodfacts/openfoodfacts-python/issues/595)) ([2d762f9](https://github.com/openfoodfacts/openfoodfacts-python/commit/2d762f9a61e6b52195bf6c8eb83fa0c2a5ca0343))
+* **ocr:** count the inserted space in word offsets after a paragraph ([#626](https://github.com/openfoodfacts/openfoodfacts-python/issues/626)) ([fe00247](https://github.com/openfoodfacts/openfoodfacts-python/commit/fe002479df08f40541d87c105ca241ad4e0ac73e)), refs [#625](https://github.com/openfoodfacts/openfoodfacts-python/issues/625)
+* **ocr:** handle empty pages, blocks, and paragraphs in get_words_from_indices ([#611](https://github.com/openfoodfacts/openfoodfacts-python/issues/611)) ([f610306](https://github.com/openfoodfacts/openfoodfacts-python/commit/f610306263406bd50c311e77d2a913875a0b2d21))
+* **ocr:** raise when an image URL cannot be downloaded ([#636](https://github.com/openfoodfacts/openfoodfacts-python/issues/636)) ([ba1220c](https://github.com/openfoodfacts/openfoodfacts-python/commit/ba1220c32b28032e249bc9870a74530657951b9f))
+* **ocr:** send a timeout when fetching OCR results ([#635](https://github.com/openfoodfacts/openfoodfacts-python/issues/635)) ([11934f5](https://github.com/openfoodfacts/openfoodfacts-python/commit/11934f521c1354a6d3cd0d73439dafc56bca55e3))
+* **ocr:** validate first OCR response element is a dict ([#648](https://github.com/openfoodfacts/openfoodfacts-python/issues/648)) ([ab033a4](https://github.com/openfoodfacts/openfoodfacts-python/commit/ab033a4b44881d87716e51cf5b1d4769cc2fb34c))
+* preserve idle Redis stream cursors between live reads ([#628](https://github.com/openfoodfacts/openfoodfacts-python/issues/628)) ([fe7ac6f](https://github.com/openfoodfacts/openfoodfacts-python/commit/fe7ac6f3981b1c9128286c394706aa1348cf180a))
+* raise HTTP errors in fetch_etag ([#627](https://github.com/openfoodfacts/openfoodfacts-python/issues/627)) ([c564969](https://github.com/openfoodfacts/openfoodfacts-python/commit/c564969cdff854eb05d34a516c7fecf2d0228205))
+* **redis:** reset pagination cursor for each stream in get_processed_… ([#540](https://github.com/openfoodfacts/openfoodfacts-python/issues/540)) ([3d01539](https://github.com/openfoodfacts/openfoodfacts-python/commit/3d015396ed92f96f611501f3803924ce4c206575))
+* **redis:** wait for new updates without a socket timeout ([#657](https://github.com/openfoodfacts/openfoodfacts-python/issues/657)) ([38462ea](https://github.com/openfoodfacts/openfoodfacts-python/commit/38462ea83a7d6665fd2de3b1a12779808e2d5002))
+* refresh cached files when the server sends no ETag ([#642](https://github.com/openfoodfacts/openfoodfacts-python/issues/642)) ([d89f3b5](https://github.com/openfoodfacts/openfoodfacts-python/commit/d89f3b59aadf466ae12e539137ddb455c8c1d026))
+* return an empty list from parse_ingredients when no ingredients are returned ([#655](https://github.com/openfoodfacts/openfoodfacts-python/issues/655)) ([4454046](https://github.com/openfoodfacts/openfoodfacts-python/commit/445404601e1b904bc54fd84ff7bf720d1900a47c))
+* **taxonomy:** format unknown item ID in ValueError messages ([#619](https://github.com/openfoodfacts/openfoodfacts-python/issues/619)) ([c5ef018](https://github.com/openfoodfacts/openfoodfacts-python/commit/c5ef018672b73b94adbd01cd04f3b7e147bd809d))
+* **taxonomy:** handle unprefixed ids in create_brand_taxonomy_mapping ([#538](https://github.com/openfoodfacts/openfoodfacts-python/issues/538)) ([c356c95](https://github.com/openfoodfacts/openfoodfacts-python/commit/c356c950a710faee17484b85160a3f05f4bb304d))
+* **taxonomy:** preserve synonyms and properties in to_dict ([#623](https://github.com/openfoodfacts/openfoodfacts-python/issues/623)) ([01bc8f0](https://github.com/openfoodfacts/openfoodfacts-python/commit/01bc8f0a2f5252d430a9871ea5c94cff98884975))
+* **taxonomy:** raise HTTP errors in Taxonomy.from_url instead of JSONDecodeError ([#549](https://github.com/openfoodfacts/openfoodfacts-python/issues/549)) ([e22656e](https://github.com/openfoodfacts/openfoodfacts-python/commit/e22656e0ea5ac61b74e665277417f0cc9aa40816))
+* **taxonomy:** skip undefined parent references in Taxonomy.from_dict ([#542](https://github.com/openfoodfacts/openfoodfacts-python/issues/542)) ([8864239](https://github.com/openfoodfacts/openfoodfacts-python/commit/8864239be8af4f7198d962e602502b0863313512))
+* **taxonomy:** traverse shared hierarchies once ([#526](https://github.com/openfoodfacts/openfoodfacts-python/issues/526)) ([857e7a2](https://github.com/openfoodfacts/openfoodfacts-python/commit/857e7a2948d86ad3c1799d98138d478a4cdcf7fc))
+* **types:** allow plural values in Facet.from_str_or_enum and fix error message ([d813dea](https://github.com/openfoodfacts/openfoodfacts-python/commit/d813dea8ef7acbdc79e5f96190d6280ec84e72bd))
+* **types:** handle pro subdomains in Flavor.get_from_server_domain ([#614](https://github.com/openfoodfacts/openfoodfacts-python/issues/614)) ([aeb6253](https://github.com/openfoodfacts/openfoodfacts-python/commit/aeb6253e12e63e4f63aa9b54adccb7c4f0ac6d86))
+* **types:** reject user agents that cannot be encoded as Latin-1 ([#589](https://github.com/openfoodfacts/openfoodfacts-python/issues/589)) ([a03fc3d](https://github.com/openfoodfacts/openfoodfacts-python/commit/a03fc3dab83b6bbbe40998dbf9fbc3d984537f94))
+* **types:** support plural and hyphenated values in Facet.from_str_or_enum ([#522](https://github.com/openfoodfacts/openfoodfacts-python/issues/522)) ([d813dea](https://github.com/openfoodfacts/openfoodfacts-python/commit/d813dea8ef7acbdc79e5f96190d6280ec84e72bd))
+* **utils:** clean up dataset download resources ([#525](https://github.com/openfoodfacts/openfoodfacts-python/issues/525)) ([6d923e7](https://github.com/openfoodfacts/openfoodfacts-python/commit/6d923e7da198f59d2df17aec76e7bce799e77b17))
+* **utils:** handle redirect loops when downloading assets ([5ecb704](https://github.com/openfoodfacts/openfoodfacts-python/commit/5ecb704f64d27679d35f55b5f15d98946d2804ce))
+* **utils:** send a timeout when downloading files ([#554](https://github.com/openfoodfacts/openfoodfacts-python/issues/554)) ([ebb3a82](https://github.com/openfoodfacts/openfoodfacts-python/commit/ebb3a82e10845ab899e6b09aff7eb406ae916727))
+* **utils:** skip whitespace-only lines in jsonl_iter ([#650](https://github.com/openfoodfacts/openfoodfacts-python/issues/650)) ([2837ec3](https://github.com/openfoodfacts/openfoodfacts-python/commit/2837ec3ebc0d87c9f991b0f2bce73300871aee69)), refs [#649](https://github.com/openfoodfacts/openfoodfacts-python/issues/649)
+* **utils:** treat a corrupt dataset metadata file as a missing cache ([#600](https://github.com/openfoodfacts/openfoodfacts-python/issues/600)) ([63a4c64](https://github.com/openfoodfacts/openfoodfacts-python/commit/63a4c6439f432b71b5148c88b9eaa9d69c1466a6))
+
+
+### Technical
+
+* add product image upload example ([#629](https://github.com/openfoodfacts/openfoodfacts-python/issues/629)) ([cb0f8cd](https://github.com/openfoodfacts/openfoodfacts-python/commit/cb0f8cde2a4f626f81930a9bac557ff57bf7023b))
+* add quick start steps to CONTRIBUTING.md ([#566](https://github.com/openfoodfacts/openfoodfacts-python/issues/566)) ([38c1eee](https://github.com/openfoodfacts/openfoodfacts-python/commit/38c1eeeb3d3bffe800901987cf5abeddd4516f6c))
+* **deps-dev:** bump the all-dependencies group across 1 directory with 6 updates ([#536](https://github.com/openfoodfacts/openfoodfacts-python/issues/536)) ([2ca8c85](https://github.com/openfoodfacts/openfoodfacts-python/commit/2ca8c85b1cb891680596da47e0fd043bfc029786))
+* **deps:** bump the all-actions group with 2 updates ([#577](https://github.com/openfoodfacts/openfoodfacts-python/issues/577)) ([605eebf](https://github.com/openfoodfacts/openfoodfacts-python/commit/605eebf37031627da9bd7380a864a1c7f950d17e))
+* **deps:** bump the uv group across 1 directory with 5 updates ([#534](https://github.com/openfoodfacts/openfoodfacts-python/issues/534)) ([d819fce](https://github.com/openfoodfacts/openfoodfacts-python/commit/d819fcec99b01f8b0e0998f0c6840df6c9fd18d7))
+* **usage:** show Flavor in the non-food ProductDataset example ([#558](https://github.com/openfoodfacts/openfoodfacts-python/issues/558)) ([945350a](https://github.com/openfoodfacts/openfoodfacts-python/commit/945350af4b7730b80ac657fe36d73d12efd74148))
+* vectorize object detection postprocessing ([#584](https://github.com/openfoodfacts/openfoodfacts-python/issues/584)) ([ac56bf2](https://github.com/openfoodfacts/openfoodfacts-python/commit/ac56bf21582c07640f4e17ee0f0b4836fa731e9e))
+
 ## [5.4.1](https://github.com/openfoodfacts/openfoodfacts-python/compare/v5.4.0...v5.4.1) (2026-10-20)
 
 
