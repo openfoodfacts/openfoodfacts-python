@@ -225,7 +225,15 @@ class TaxonomyNode:
                 parent.children.append(self)
 
     def to_dict(self) -> JSONType:
-        return {"name": self.names, "parents": [p.id for p in self.parents]}
+        data: JSONType = {"name": self.names}
+        if self.synonyms:
+            data["synonyms"] = self.synonyms
+        data["parents"] = [p.id for p in self.parents]
+        # Extra taxonomy-specific fields loaded by Taxonomy.from_dict
+        # (e.g. wikidata) live in properties; export them back so that
+        # a from_dict/to_dict round trip does not lose data.
+        data.update(self.properties)
+        return data
 
     def __repr__(self):
         return "<TaxonomyNode %s>" % self.id
