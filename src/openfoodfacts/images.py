@@ -196,11 +196,18 @@ def extract_source_from_url(url: str) -> str:
     return url_path.replace("\\", "/")
 
 
-def _resolve_cached_image_url(original_url: str, cache_path: str) -> str:
-    """Return the S3 cache URL if reachable, otherwise fall back to original_url."""
+def _resolve_cached_image_url(
+    original_url: str,
+    cache_path: str,
+    session: Optional[requests.Session] = None,
+) -> str:
+    """Return the S3 cache URL if reachable, otherwise fall back to
+    original_url.
+    """
     cache_url = f"{AWS_S3_BASE_URL}{cache_path}"
+    http_client = session or requests
     try:
-        if requests.head(cache_url, timeout=5).status_code == 200:
+        if http_client.head(cache_url, timeout=5).status_code == 200:
             return cache_url
     except requests.RequestException as exc:
         logger.debug(f"Cache probe failed for {cache_url}: {exc}")
@@ -243,14 +250,18 @@ def download_image(
 
     if isinstance(image, str):
         image_url = (
-            _resolve_cached_image_url(image, extract_source_from_url(image))
+            _resolve_cached_image_url(
+                image, extract_source_from_url(image), session=session
+            )
             if use_cache
             else image
         )
     elif isinstance(image, tuple):
         original_url = generate_image_url(*image)
         image_url = (
-            _resolve_cached_image_url(original_url, generate_image_path(*image))
+            _resolve_cached_image_url(
+                original_url, generate_image_path(*image), session=session
+            )
             if use_cache
             else original_url
         )

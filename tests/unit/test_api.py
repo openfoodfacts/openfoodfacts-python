@@ -5,6 +5,7 @@ import pytest
 import requests_mock
 
 import openfoodfacts
+from openfoodfacts.api import parse_ingredients as parse_ingredients_function
 
 TEST_USER_AGENT = "test_off_python"
 
@@ -81,6 +82,7 @@ class TestProducts:
             ):
                 api.product.get(code, raise_if_invalid=True)
 
+    @pytest.mark.filterwarnings("ignore:text_search:DeprecationWarning")
     def test_text_search(self):
         api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
         with requests_mock.mock() as mock:
@@ -104,6 +106,16 @@ class TestProducts:
                 "banania", page=2, page_size=10, sort_by="unique_scans"
             )
             assert res["products"] == ["banania", "banania big"]
+
+    def test_text_search_deprecation_warning(self):
+        api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
+        with requests_mock.mock() as mock:
+            mock.get(
+                "https://world.openfoodfacts.org/cgi/search.pl",
+                text=json.dumps({"products": [], "count": 0}),
+            )
+            with pytest.warns(DeprecationWarning, match=r"api\.product\.search\(\)"):
+                api.product.text_search("kinder bueno")
 
     def test_parse_ingredients(self):
         api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
@@ -144,6 +156,20 @@ class TestProducts:
             )
             res = api.product.parse_ingredients("eau, sucre", lang="fr")
             assert res == ingredients_data
+
+    @pytest.mark.parametrize("use_module_function", [True, False])
+    def test_parse_ingredients_no_ingredients(self, use_module_function):
+        api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v3")
+        with requests_mock.mock() as mock:
+            mock.patch(
+                "https://world.openfoodfacts.org/api/v3/product/test",
+                text=json.dumps({"status": "success", "product": {}}),
+            )
+            if use_module_function:
+                res = openfoodfacts.api.parse_ingredients("-", "en", api.api_config)
+            else:
+                res = api.product.parse_ingredients("-", lang="en")
+        assert res == []
 
     def test_parse_ingredients_fail(self):
         api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
@@ -199,6 +225,29 @@ class TestProducts:
             else:
                 api.product.parse_ingredients("eau, sucre", lang="fr")
             assert mock.request_history[0].headers["User-Agent"] == TEST_USER_AGENT
+
+    def test_parse_ingredients_fail_invalid_json(self):
+        api = openfoodfacts.API(user_agent=TEST_USER_AGENT, version="v2")
+        api_config = openfoodfacts.APIConfig(user_agent=TEST_USER_AGENT)
+        parse_calls = [
+            lambda: api.product.parse_ingredients("eau, sucre", lang="fr"),
+            lambda: parse_ingredients_function("eau, sucre", "fr", api_config),
+        ]
+        with requests_mock.mock() as mock:
+            mock.patch(
+                "https://world.openfoodfacts.org/api/v3/product/test",
+                text="<html><body>Bad Gateway</body></html>",
+            )
+
+            for parse_call in parse_calls:
+                with pytest.raises(
+                    RuntimeError,
+                    match=re.escape(
+                        "Unable to parse ingredients: invalid JSON response: "
+                        "200, <html><body>Bad Gateway</body></html>"
+                    ),
+                ):
+                    parse_call()
 
     def test_upload_image_success(self):
         api = openfoodfacts.API(
@@ -856,3 +905,19 @@ class TestRobotoffPredictLang:
             api.robotoff.predict_lang("bonjour")
             assert mock.last_request.headers["User-Agent"] == TEST_USER_AGENT
             assert mock.last_request.timeout == 7
+
+
+class TestAPIInit:
+    @pytest.mark.parametrize(
+        "flavor_input,expected_flavor",
+        [
+            ("off", openfoodfacts.Flavor.off),
+            ("off-pro", openfoodfacts.Flavor.off_pro),
+            ("off_pro", openfoodfacts.Flavor.off_pro),
+            (openfoodfacts.Flavor.off_pro, openfoodfacts.Flavor.off_pro),
+            (openfoodfacts.Flavor.off, openfoodfacts.Flavor.off),
+        ],
+    )
+    def test_init_flavor(self, flavor_input, expected_flavor):
+        api = openfoodfacts.API(user_agent=TEST_USER_AGENT, flavor=flavor_input)
+        assert api.api_config.flavor == expected_flavor

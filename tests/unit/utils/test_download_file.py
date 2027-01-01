@@ -80,6 +80,7 @@ def test_download_file_creates_temporary_parent(tmp_path):
     assert output_path.read_bytes() == b"dataset"
     assert list(temporary_parent.iterdir()) == []
 
+
 def test_download_file_sends_default_timeout(tmp_path):
     """download_file() must bound a stalled download with a timeout"""
     output_path = tmp_path / "dataset.jsonl.gz"
@@ -114,3 +115,33 @@ def test_download_file_sends_custom_timeout(tmp_path):
             download_file(URL, output_path, tmp_dir=tmp_path, timeout=42.0)
     assert seen.get("timeout") == 42.0
     assert output_path.exists()
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        '{"etag": "abc", "created',  # truncated JSON
+        '{"created_at": 1}',  # valid JSON, no "etag" key
+        "[1, 2, 3]",  # valid JSON, not an object
+    ],
+)
+def test_get_file_etag_returns_none_for_corrupt_metadata(tmp_path, metadata):
+    """get_file_etag() must treat a corrupt metadata file as a missing cache"""
+    dataset_path = tmp_path / "dataset.jsonl.gz"
+    dataset_path.write_bytes(b"cached dataset")
+    (tmp_path / "dataset_jsonl_gz.json").write_text(metadata)
+    assert utils.get_file_etag(dataset_path) is None
+
+
+def test_should_download_file_with_corrupt_metadata(tmp_path, monkeypatch):
+    """should_download_file() must re-download on corrupt metadata"""
+    dataset_path = tmp_path / "dataset.jsonl.gz"
+    dataset_path.write_bytes(b"cached dataset")
+    (tmp_path / "dataset_jsonl_gz.json").write_text('{"etag": "abc", "created')
+    monkeypatch.setattr(utils, "fetch_etag", lambda *args, **kwargs: "remote-etag")
+    assert (
+        utils.should_download_file(
+            "https://example.org/d.jsonl.gz", dataset_path, False, True
+        )
+        is True
+    )

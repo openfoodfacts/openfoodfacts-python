@@ -41,8 +41,8 @@ DATASET_FILE_NAMES = {
 
 
 def get_dataset(
-    flavor: Flavor = Flavor.off,
-    dataset_type: DatasetType = DatasetType.jsonl,
+    flavor: Flavor | str = Flavor.off,
+    dataset_type: DatasetType | str = DatasetType.jsonl,
     force_download: bool = False,
     download_newer: bool = False,
     cache_dir: Optional[Path] = None,
@@ -59,13 +59,17 @@ def get_dataset(
         cached, defaults to False
     :param download_newer: if True, download the dataset if a more recent
         version compared to the cached version is available (based on file
-        Etag). This parameter if ignored if force_download is True, defaults
-        to False.
+        ETag), or download again if the server returns no usable ETag.
+        Ignored if force_download is True; defaults to False.
     :param cache_dir: the cache directory to use, defaults to
         ~/.cache/openfoodfacts/taxonomy
     :param obsolete: if True, download the obsolete dataset, defaults to False
     :return: the path of the dataset
     """
+    flavor = Flavor(flavor)
+    dataset_type = DatasetType(dataset_type)
+    if flavor not in DATASET_FILE_NAMES:
+        raise ValueError(f"No dataset available for flavor: {flavor.name}")
     cache_dir = DEFAULT_CACHE_DIR if cache_dir is None else cache_dir
     file_name = DATASET_FILE_NAMES[flavor][dataset_type]
     if obsolete:
@@ -85,8 +89,8 @@ def get_dataset(
 class ProductDataset:
     def __init__(
         self,
-        flavor: Flavor = Flavor.off,
-        dataset_type: DatasetType = DatasetType.jsonl,
+        flavor: Flavor | str = Flavor.off,
+        dataset_type: DatasetType | str = DatasetType.jsonl,
         dataset_path: Optional[Path] = None,
         obsolete: bool = False,
         **kwargs,
@@ -128,8 +132,9 @@ class ProductDataset:
             else:
                 raise ValueError(f"Unknown dataset type: {full_suffix}")
         else:
+            self.dataset_type = DatasetType(dataset_type)
             self.dataset_path = get_dataset(
-                flavor, dataset_type, obsolete=obsolete, **kwargs
+                flavor, self.dataset_type, obsolete=obsolete, **kwargs
             )
 
     def __iter__(self):
@@ -140,7 +145,9 @@ class ProductDataset:
 
     def _csv_iterator(self):
         open_fn = get_open_fn(self.dataset_path)
-        with open_fn(self.dataset_path, "rt", encoding="utf-8", newline="") as csvfile:
+        with open_fn(
+            self.dataset_path, "rt", encoding="utf-8-sig", newline=""
+        ) as csvfile:
             reader = csv.DictReader(csvfile, delimiter="\t")
             for row in reader:
                 yield dict(row)

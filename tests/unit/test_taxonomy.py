@@ -13,6 +13,7 @@ from openfoodfacts.taxonomy import (
     get_taxonomy,
     map_to_canonical_id,
 )
+from openfoodfacts.types import Flavor
 
 label_taxonomy = get_taxonomy("label")
 category_taxonomy = get_taxonomy("category")
@@ -298,8 +299,9 @@ class TestTaxonomy:
         assert taxonomy.is_child_of_any(item, candidates) is output
 
     def test_is_child_of_any_unknown_item(self):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError) as exc_info:
             label_taxonomy.is_child_of_any("unknown-id", set())
+        assert exc_info.value.args == ("unknown id in taxonomy: unknown-id",)
 
     @pytest.mark.parametrize(
         "taxonomy,item,candidates,output",
@@ -328,8 +330,9 @@ class TestTaxonomy:
         assert taxonomy.is_parent_of_any(item, candidates) is output
 
     def test_is_parent_of_any_unknown_item(self):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError) as exc_info:
             label_taxonomy.is_parent_of_any("unknown-id", set())
+        assert exc_info.value.args == ("unknown id in taxonomy: unknown-id",)
 
     @pytest.mark.parametrize(
         "taxonomy,item,output",
@@ -474,6 +477,7 @@ def test_cycle_does_not_revisit_nodes():
     assert first.is_child_of(third)
     assert not first.is_child_of(make_node("unrelated"))
 
+
 class TestTaxonomyFromUrl:
     """from_url must fail loudly on HTTP errors instead of letting r.json()
     raise a confusing JSONDecodeError on the error-page body."""
@@ -501,3 +505,55 @@ class TestTaxonomyFromUrl:
             )
             taxonomy = Taxonomy.from_url(url)
             assert len(taxonomy.nodes) == 1
+
+
+class TestTaxonomyToDict:
+    """to_dict() must not silently drop data that from_dict() loaded:
+    exporting a taxonomy and re-importing it should be lossless."""
+
+    DATA = {
+        "en:fruit": {"name": {"en": "Fruit"}, "parents": []},
+        "en:apple": {
+            "name": {"en": "Apple", "fr": "Pomme"},
+            "synonyms": {"en": ["Apples"], "fr": ["Pommes"]},
+            "parents": ["en:fruit"],
+            "wikidata": {"en": "Q89"},
+        },
+    }
+
+    def test_to_dict_preserves_synonyms_and_properties(self):
+        taxonomy = Taxonomy.from_dict(self.DATA)
+        exported = taxonomy.to_dict()
+        assert exported["en:apple"]["synonyms"] == {
+            "en": ["Apples"],
+            "fr": ["Pommes"],
+        }
+        assert exported["en:apple"]["wikidata"] == {"en": "Q89"}
+        assert exported["en:apple"]["parents"] == ["en:fruit"]
+
+    def test_round_trip_is_lossless(self):
+        taxonomy = Taxonomy.from_dict(self.DATA)
+        reimported = Taxonomy.from_dict(taxonomy.to_dict())
+        node = reimported["en:apple"]
+        assert node.synonyms == {"en": ["Apples"], "fr": ["Pommes"]}
+        assert node.properties == {"wikidata": {"en": "Q89"}}
+        assert [parent.id for parent in node.parents] == ["en:fruit"]
+        # Synonym tags must still resolve after the round trip
+        assert create_taxonomy_mapping(reimported) == create_taxonomy_mapping(taxonomy)
+
+    def test_node_without_synonyms_or_properties_unchanged(self):
+        taxonomy = Taxonomy.from_dict(self.DATA)
+        assert taxonomy.to_dict()["en:fruit"] == {
+            "name": {"en": "Fruit"},
+            "parents": [],
+        }
+
+
+@pytest.mark.parametrize("flavor", ["obf", Flavor.obf])
+def test_flavor_can_be_string_or_enum(flavor, tmp_path, requests_mock):
+    url = "https://static.openbeautyfacts.org/data/taxonomies/categories.full.json"
+    requests_mock.get(url, json={})
+
+    assert isinstance(get_taxonomy("category", flavor, cache_dir=tmp_path), Taxonomy)
+    assert (tmp_path / "obf-category.json").exists()
+    assert isinstance(Taxonomy.from_type("category", flavor), Taxonomy)
