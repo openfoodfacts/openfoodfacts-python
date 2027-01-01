@@ -58,13 +58,13 @@ line_length = 88
 [dependency-groups]
 dev = [
     "requests-mock==1.12.1",
-    "mypy==2.4.1",
+    "mypy==2.5.0",
     "coverage[toml]==7.16.2",
     "pytest==9.2.0",
     "types-requests==2.33.0.20261030",
-    "types-tqdm==4.70.0.20261122",
+    "types-tqdm==4.70.0.20261227",
     "types-redis==4.6.0.20241004",
-    "ruff==0.17.6",
+    "ruff==0.17.8",
     "pre-commit>=4.6.0",
 ]
 
