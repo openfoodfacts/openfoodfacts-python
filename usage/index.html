@@ -364,6 +364,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#upload-an-image-for-a-product" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upload an image for a product
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#perform-ingredient-analysis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -629,6 +640,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#upload-an-image-for-a-product" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upload an image for a product
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#perform-ingredient-analysis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -772,6 +794,25 @@ api.product.get(code)
 the key "code" and its value, corresponding to the product that we
 want to update. Example:
 <code>body = {'code': '3850334341389', 'product_name': 'Mlinci'}</code></p>
+<h3 id="upload-an-image-for-a-product">Upload an image for a product</h3>
+<p>This needs a username and a password, a session cookie is not enough. Try it on staging first.</p>
+<pre><code class="language-python">from openfoodfacts import API, APIVersion, Environment
+
+api = API(
+    user_agent=&quot;&lt;application name&gt;&quot;,
+    username=&quot;&lt;username&gt;&quot;,
+    password=&quot;&lt;password&gt;&quot;,
+    version=APIVersion.v3,
+    environment=Environment.net,
+)
+
+api.product.upload_image(
+    &quot;3017620422003&quot;,
+    image_path=&quot;product_image.jpg&quot;,
+    selected={&quot;front&quot;: {&quot;en&quot;: {}}},
+)
+</code></pre>
+<p><code>selected</code> makes it the English front image. Without it, the image is uploaded but not selected.</p>
 <h3 id="perform-ingredient-analysis">Perform ingredient analysis</h3>
 <p>You can perform the ingredient analysis of a text in a given language using the API. Please note that ingredient analysis is costly, so prefer using the preprod server for this operation.</p>
 <pre><code class="language-python">from openfoodfacts import API, APIVersion, Environment
