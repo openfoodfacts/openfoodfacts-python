@@ -93,7 +93,8 @@ def get_tag(text: str) -> str:
     if len(text) >= 3 and text[2] == ":":
         lang_prefix = text[:2]
         text = text[3:]
-    text = strip_accents(text, keep_length=True)
+    # Removing accents can return capital letters, e.g. "ǧ" becomes "G"
+    text = strip_accents(text, keep_length=True).lower()
     text = text.translate(TAG_MAP_TABLE).strip("-")
     text = strip_consecutive_hyphens(text)
     if lang_prefix:
