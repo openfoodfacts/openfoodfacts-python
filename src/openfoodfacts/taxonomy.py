@@ -512,6 +512,14 @@ def get_taxonomy(
     return Taxonomy.from_path(taxonomy_path)
 
 
+def _get_lang_tag(lang: str, name: str) -> str:
+    """Return the tag of a name, prefixed with its language code."""
+    # `get_tag` only keeps 2-letter prefixes. With "xx:", it does not take the
+    # start of a name such as "EU:n luomu" for one, and `lang` can be longer.
+    tag = get_tag(f"xx:{name}")
+    return f"{lang.lower()}:{tag[3:]}"
+
+
 def create_taxonomy_mapping(taxonomy: Taxonomy) -> Dict[str, str]:
     """From a taxonomy, create a mapping of tags to taxonomy node ids.
 
@@ -531,13 +539,11 @@ def create_taxonomy_mapping(taxonomy: Taxonomy) -> Dict[str, str]:
     mapping = {}
     for node in taxonomy.iter_nodes():
         for lang, name in node.names.items():
-            # Add the prefix before calling `get_tag`, so that the start of a
-            # name such as "EU:n luomu" is not taken for a language prefix
-            mapping[get_tag(f"{lang}:{name}")] = node.id
+            mapping[_get_lang_tag(lang, name)] = node.id
 
         for lang, synonyms in node.synonyms.items():
             for synonym in synonyms:
-                mapping[get_tag(f"{lang}:{synonym}")] = node.id
+                mapping[_get_lang_tag(lang, synonym)] = node.id
     return mapping
 
 

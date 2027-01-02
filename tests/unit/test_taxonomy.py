@@ -90,6 +90,21 @@ class TestCreateTaxonomyMapping:
             "fi:EU:n luomu": "en:eu-organic"
         }
 
+    def test_three_letter_language_code(self):
+        taxonomy = Taxonomy()
+        taxonomy.add(
+            "en:milk",
+            TaxonomyNode(
+                identifier="en:milk",
+                names={"ast": "Lleche"},
+                synonyms={"ast": ["Lleche entero"]},
+            ),
+        )
+        assert create_taxonomy_mapping(taxonomy) == {
+            "ast:lleche": "en:milk",
+            "ast:lleche-entero": "en:milk",
+        }
+
     def test_basic(self):
         taxonomy = Taxonomy()
         node1 = TaxonomyNode(
