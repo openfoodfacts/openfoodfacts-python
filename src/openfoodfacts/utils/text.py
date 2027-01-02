@@ -19,6 +19,7 @@ def strip_accents(s: str, keep_length: bool = False) -> str:
 
 
 CONSECUTIVE_HYPHEN_REGEX = re.compile(r"-{2,}")
+WHITESPACE_REGEX = re.compile(r"\s")
 
 
 def strip_consecutive_hyphens(text: str) -> str:
@@ -63,9 +64,6 @@ TAG_MAP_TABLE = {
     ord("|"): "-",
     ord("~"): "-",
     ord(":"): "-",
-    ord("\t"): "-",
-    ord("\n"): "-",
-    ord("\r"): "-",
     ord("\u200b"): "-",  # zero-width space
     **{ord(char): "-" for char in "¡¢£¤¥¦§¨©ª¬®¯°±´µ¶·¸º¼⅓½⅔¾¿×ˆ˜†‡•…‰€™"},
 }
@@ -95,6 +93,8 @@ def get_tag(text: str) -> str:
         text = text[3:]
     # Removing accents can return capital letters, e.g. "ǧ" becomes "G"
     text = strip_accents(text, keep_length=True).lower()
+    # Includes non-breaking spaces, which are common in French
+    text = WHITESPACE_REGEX.sub("-", text)
     text = text.translate(TAG_MAP_TABLE).strip("-")
     text = strip_consecutive_hyphens(text)
     if lang_prefix:

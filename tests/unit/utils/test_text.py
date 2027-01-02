@@ -26,6 +26,8 @@ from openfoodfacts.utils.text import get_tag, replace_lang_prefix
         ("Citrus × limon", "citrus-limon"),
         ("chorizo \u200b\u200bpizze", "chorizo-pizze"),
         ("green\ttea", "green-tea"),
+        ("fr:100\u00a0% bio", "fr:100-bio"),
+        ("fr:100\u202f% bio", "fr:100-bio"),
         ("en:Ǧumhūriyyat Tšād", "en:gumhuriyyat-tsad"),
     ],
 )
