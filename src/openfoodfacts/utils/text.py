@@ -26,6 +26,9 @@ def strip_consecutive_hyphens(text: str) -> str:
     return CONSECUTIVE_HYPHEN_REGEX.sub("-", text)
 
 
+# Characters that Product Opener replaces with a hyphen, see
+# `get_string_id_for_lang` in
+# https://github.com/openfoodfacts/openfoodfacts-server/blob/main/lib/ProductOpener/Store.pm
 TAG_MAP_TABLE = {
     ord("œ"): "oe",
     ord(" "): "-",
@@ -59,6 +62,12 @@ TAG_MAP_TABLE = {
     ord("_"): "-",
     ord("|"): "-",
     ord("~"): "-",
+    ord(":"): "-",
+    ord("\t"): "-",
+    ord("\n"): "-",
+    ord("\r"): "-",
+    ord("\u200b"): "-",  # zero-width space
+    **{ord(char): "-" for char in "¡¢£¤¥¦§¨©ª¬®¯°±´µ¶·¸º¼⅓½⅔¾¿×ˆ˜†‡•…‰€™"},
 }
 
 

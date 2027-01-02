@@ -70,6 +70,26 @@ def test_map_to_canonical_id_invalid_value():
 
 
 class TestCreateTaxonomyMapping:
+    def test_name_with_colon(self):
+        taxonomy = Taxonomy()
+        taxonomy.add(
+            "en:eu-organic",
+            TaxonomyNode(
+                identifier="en:eu-organic",
+                names={"en": "EU Organic", "fi": "EU:n luomu"},
+                synonyms={"fi": ["EU:n luomumerkki"]},
+            ),
+        )
+        mapping = create_taxonomy_mapping(taxonomy)
+        assert mapping == {
+            "en:eu-organic": "en:eu-organic",
+            "fi:eu-n-luomu": "en:eu-organic",
+            "fi:eu-n-luomumerkki": "en:eu-organic",
+        }
+        assert map_to_canonical_id(mapping, ["fi:EU:n luomu"]) == {
+            "fi:EU:n luomu": "en:eu-organic"
+        }
+
     def test_basic(self):
         taxonomy = Taxonomy()
         node1 = TaxonomyNode(

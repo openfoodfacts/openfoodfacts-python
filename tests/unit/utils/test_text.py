@@ -19,6 +19,13 @@ from openfoodfacts.utils.text import get_tag, replace_lang_prefix
         ("fr: Gésiers", "fr:gesiers"),
         ("ar: تفاح", "ar:تفاح"),
         ("تفاح", "تفاح"),
+        ("ca:mol·lusc", "ca:mol-lusc"),
+        ("fr:FAO N°27", "fr:fao-n-27"),
+        ("en:ISO 3166-1:BL", "en:iso-3166-1-bl"),
+        ("Brand®", "brand"),
+        ("Citrus × limon", "citrus-limon"),
+        ("chorizo \u200b\u200bpizze", "chorizo-pizze"),
+        ("green\ttea", "green-tea"),
     ],
 )
 def test_get_tag(value: str, output: str):

@@ -531,15 +531,13 @@ def create_taxonomy_mapping(taxonomy: Taxonomy) -> Dict[str, str]:
     mapping = {}
     for node in taxonomy.iter_nodes():
         for lang, name in node.names.items():
-            tag = get_tag(name)
-            tag_id = f"{lang}:{tag}".lower()
-            mapping[tag_id] = node.id
+            # Add the prefix before calling `get_tag`, so that the start of a
+            # name such as "EU:n luomu" is not taken for a language prefix
+            mapping[get_tag(f"{lang}:{name}")] = node.id
 
         for lang, synonyms in node.synonyms.items():
             for synonym in synonyms:
-                tag = get_tag(synonym)
-                tag_id = f"{lang}:{tag}".lower()
-                mapping[tag_id] = node.id
+                mapping[get_tag(f"{lang}:{synonym}")] = node.id
     return mapping
 
 
